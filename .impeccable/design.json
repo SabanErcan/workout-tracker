@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-17T00:00:00Z",
+  "title": "Design System: Workout Tracker",
+  "extensions": {
+    "colorMeta": {
+      "plate-red": { "role": "primary", "displayName": "Plate Red (25kg)", "canonical": "#E5484D", "tonalRamp": ["#3A1213", "#5C1D1F", "#832A2D", "#B03A3E", "#E5484D", "#EE7175", "#F5A0A3", "#FBD3D4"] },
+      "plate-blue": { "role": "secondary", "displayName": "Plate Blue (20kg)", "canonical": "#3B82C4", "tonalRamp": ["#0E1F2E", "#173349", "#23517A", "#2E6BA3", "#3B82C4", "#69A2D5", "#9CC4E6", "#D2E5F5"] },
+      "plate-yellow": { "role": "secondary", "displayName": "Plate Yellow (15kg)", "canonical": "#E8B93B", "tonalRamp": ["#3A2E0C", "#5C4813", "#8A6C1D", "#BB9128", "#E8B93B", "#EEC968", "#F4DA9B", "#FAEDCF"] },
+      "plate-green": { "role": "secondary", "displayName": "Plate Green (10kg)", "canonical": "#3FA66B", "tonalRamp": ["#0F2A1B", "#18432B", "#246641", "#308957", "#3FA66B", "#6CBE8C", "#9DD5B4", "#D1ECDD"] },
+      "plate-white": { "role": "secondary", "displayName": "Plate White (5kg)", "canonical": "#EDE9E3", "tonalRamp": ["#3A3833", "#5C5951", "#8A8479", "#BAB3A6", "#EDE9E3", "#F2EFEA", "#F7F5F2", "#FBFAF8"] },
+      "rubber-black": { "role": "neutral", "displayName": "Rubber Black", "canonical": "#0B0A09" },
+      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#151412" },
+      "elevated": { "role": "neutral", "displayName": "Elevated", "canonical": "#1F1D1A" },
+      "border": { "role": "neutral", "displayName": "Border", "canonical": "#2A2824" },
+      "text-primary": { "role": "neutral", "displayName": "Text Primary", "canonical": "#F5F3EF" },
+      "text-secondary": { "role": "neutral", "displayName": "Text Secondary", "canonical": "#A8A29A" },
+      "text-tertiary": { "role": "neutral", "displayName": "Text Tertiary", "canonical": "#6B665F" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Plate Weight (Barlow Condensed)", "purpose": "Every standalone weight, rep, set, or timer numeral." },
+      "body": { "displayName": "Body (Inter)", "purpose": "All prose, labels, and UI chrome text." }
+    },
+    "shadows": [
+      { "name": "plate", "value": "0 3px 10px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.4)", "purpose": "Default card/row elevation." },
+      { "name": "plate-lg", "value": "0 12px 32px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.35)", "purpose": "Sheets, modals, banners." },
+      { "name": "plate-glow-red", "value": "0 8px 24px -6px rgba(229,72,77,0.45)", "purpose": "Primary red CTA glow." },
+      { "name": "plate-glow-blue", "value": "0 8px 24px -6px rgba(59,130,196,0.45)", "purpose": "Blue-gym CTA glow." },
+      { "name": "plate-glow-yellow", "value": "0 8px 24px -6px rgba(232,185,59,0.4)", "purpose": "Yellow-gym CTA glow." },
+      { "name": "plate-glow-green", "value": "0 8px 24px -6px rgba(63,166,107,0.45)", "purpose": "Green-gym / success CTA glow." }
+    ],
+    "motion": [
+      { "name": "animate-tap", "value": "transform 0.1s ease-out, opacity 0.1s ease-out; active: scale(0.97) opacity(0.92)", "purpose": "Universal press feedback on interactive elements." },
+      { "name": "strike-in", "value": "0.4s cubic-bezier(0.16, 1, 0.3, 1); scale 0.9->1.02->1, blur(2px)->0, opacity 0->1", "purpose": "A value snapping forward into active focus (just-logged set, active gym in comparison)." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button (PlateButton)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Solid plate-color CTA with a color-matched glow shadow and tap-scale feedback.",
+      "html": "<button class=\"ds-btn-primary\">Ajouter une série</button>",
+      "css": ".ds-btn-primary { background: #E5484D; color: #0B0A09; font-weight: 600; padding: 14px 20px; border: none; border-radius: 10px; box-shadow: 0 8px 24px -6px rgba(229,72,77,0.45); transition: transform 0.1s ease-out, opacity 0.1s ease-out; } .ds-btn-primary:hover { background: #F16468; } .ds-btn-primary:active { transform: scale(0.97); opacity: 0.92; } .ds-btn-primary:focus-visible { outline: 2px solid #E5484D; outline-offset: 2px; }"
+    },
+    {
+      "name": "Plate Ring",
+      "kind": "custom",
+      "description": "Open stroked ring badge (never a filled disc) wrapping an icon — the app's signature 'this is a plate' marker for gyms, exercises, and the rest timer.",
+      "html": "<span class=\"ds-plate-ring\"><svg width=\"44\" height=\"44\" viewBox=\"0 0 44 44\"><circle cx=\"22\" cy=\"22\" r=\"19.5\" fill=\"none\" stroke=\"#E5484D\" stroke-width=\"3\"/></svg></span>",
+      "css": ".ds-plate-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }"
+    },
+    {
+      "name": "Gym Badge",
+      "kind": "chip",
+      "description": "A gym's identity chip: a filled plate-color dot plus its name; active state adds a plate-color border and halo.",
+      "html": "<span class=\"ds-gym-badge ds-gym-badge--active\"><span class=\"ds-gym-dot\"></span>Basic-Fit Nation</span>",
+      "css": ".ds-gym-badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; border-radius: 9999px; border: 1px solid #2A2824; color: #A8A29A; font-size: 14px; font-weight: 500; } .ds-gym-badge--active { border-color: #E5484D; background: #1F1D1A; color: #F5F3EF; } .ds-gym-dot { width: 12px; height: 12px; border-radius: 9999px; background: #E5484D; box-shadow: 0 0 0 3px rgba(229,72,77,0.2); }"
+    },
+    {
+      "name": "Weight Numeral (PlateWeight)",
+      "kind": "custom",
+      "description": "Large Barlow Condensed numeral in a plate color with a small opacity-reduced unit suffix.",
+      "html": "<div class=\"ds-plate-weight\">60<span class=\"ds-plate-unit\">kg</span></div>",
+      "css": ".ds-plate-weight { font-family: 'Barlow Condensed', Oswald, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; font-size: 3.75rem; color: #E5484D; } .ds-plate-unit { font-size: 0.4em; font-weight: 600; margin-left: 4px; opacity: 0.7; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Default content container: flat surface, thin border, real offset+blur shadow.",
+      "html": "<div class=\"ds-card\">29 exos</div>",
+      "css": ".ds-card { background: #151412; border: 1px solid #2A2824; border-radius: 14px; padding: 16px; box-shadow: 0 3px 10px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.4); color: #F5F3EF; }"
+    },
+    {
+      "name": "Number Field",
+      "kind": "input",
+      "description": "Centered Barlow Condensed numeric field flanked by +/- steppers; plate-red focus ring.",
+      "html": "<div class=\"ds-stepper\"><button class=\"ds-step-btn\">−</button><input class=\"ds-number-field\" type=\"number\" value=\"0\"/><button class=\"ds-step-btn\">+</button></div>",
+      "css": ".ds-stepper { display: flex; align-items: center; gap: 8px; } .ds-number-field { flex: 1 1 0%; min-width: 0; height: 56px; background: #1F1D1A; border: 1px solid #2A2824; border-radius: 10px; text-align: center; font-family: 'Barlow Condensed', Oswald, sans-serif; font-size: 1.875rem; font-weight: 700; color: #F5F3EF; } .ds-number-field:focus-visible { outline: none; box-shadow: 0 0 0 2px #E5484D; } .ds-step-btn { width: 48px; height: 48px; background: #1F1D1A; border: 1px solid #2A2824; border-radius: 10px; color: #F5F3EF; font-weight: 700; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Loaded Bar",
+    "overview": "The product's one real differentiator is that a kilo at one gym isn't the same as a kilo at another. Bumper plates solve exactly this in the physical world: color tells a lifter the weight before they read a digit. This system borrows that code wholesale — every gym owns one of five plate colors, worn everywhere its data appears, never as decoration.\n\nThe app is built for a phone, mid-set, on a rubber gym floor. It rejects soft pastel cards, gradient hero numbers, blue iOS carryover, and light mode. Chrome stays near-black graphite so the five plate colors read as data the instant they appear.\n\nNumerals are set in Barlow Condensed — a heavy condensed grotesk that reads like a number stamped into a plate. Body copy stays in Inter, deliberately quiet, so the personality lives in the numeral face and the color system, not the sentence-level type.",
+    "keyCharacteristics": [
+      "Color is never decorative — it always names a gym, a weight, or an urgency state.",
+      "Rings, not filled discs, mark data (PlateRing).",
+      "Numerals are condensed and heavy; everything else is quiet.",
+      "Dark-only — the rubber-floor scene has no light-mode use case.",
+      "Real shadows, sometimes a color-matched glow — never a flat colored halo."
+    ],
+    "rules": [
+      { "name": "The Color-Is-Data Rule", "body": "A plate color may only appear because it names something real — a gym, a weight, or a status. Never a rotating decorative accent.", "section": "colors" },
+      { "name": "The Ghost Rule", "body": "The active gym's value renders full-color with a snap-in motion; every other gym's value renders desaturated and dim in its own plate hue, never flat gray.", "section": "colors" },
+      { "name": "The Stamped-Numeral Rule", "body": "Any number read at a glance mid-set is Barlow Condensed with tabular numerals.", "section": "typography" },
+      { "name": "The Lit-From-Within Rule", "body": "A primary action's shadow is tinted from its own fill color, never a generic black drop shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do assign color only where it names a gym, a weight, or a status.",
+      "Do set every standalone number in Barlow Condensed with tabular numerals.",
+      "Do use PlateRing for any new icon badge representing a gym, exercise, or timer.",
+      "Do give primary actions a color-matched glow shadow.",
+      "Do keep chrome in the graphite/rubber-black neutral family."
+    ],
+    "donts": [
+      "Don't reintroduce a light theme.",
+      "Don't use a colored border-left accent bar.",
+      "Don't use gradient text or gradient-filled hero numbers.",
+      "Don't add glassmorphism as decoration beyond the bottom nav and modal backdrops.",
+      "Don't build a screen as a grid of same-size icon+heading+text cards by default.",
+      "Don't use flat gray for 'other gyms' data — always the ghost treatment in that gym's own plate hue."
+    ]
+  }
+}

@@ -2,15 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
-/* CSS variables for theming */
-:root {
-  --muscle-body: #2C2C2E;
-  --muscle-stroke: #48484A;
-}
+/* ============================================================
+   Système "Disques colorés" — la couleur EST le poids.
+   Sol caoutchouc noir, disques rouge/bleu/jaune/vert/blanc
+   comme seuls porteurs de couleur. Voir .impeccable/surfaces/app-shell.md
+   ============================================================ */
 
-body.light-theme {
-  --muscle-body: #D1D1D6;
-  --muscle-stroke: #AEAEB2;
+:root {
+  --muscle-body: #1F1D1A;
+  --muscle-stroke: #3A3630;
+  color-scheme: dark;
 }
 
 /* Reset et base styles */
@@ -28,72 +29,15 @@ html {
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 
-               'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #000000;
-  color: #FFFFFF;
+  background-color: #0B0A09;
+  color: #F5F3EF;
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
-
-/* Mode clair */
-body.light-theme {
-  background-color: #F2F2F7 !important;
-  color: #1C1C1E !important;
-}
-
-/* Backgrounds */
-body.light-theme .bg-dark-bg { background-color: #F2F2F7 !important; }
-body.light-theme .bg-dark-surface { background-color: #FFFFFF !important; }
-body.light-theme .bg-dark-elevated { background-color: #F2F2F7 !important; }
-body.light-theme .bg-dark-border { background-color: #E5E5EA !important; }
-body.light-theme .bg-dark-surface\/30 { background-color: rgba(255,255,255,0.7) !important; }
-body.light-theme .bg-dark-surface\/50 { background-color: rgba(255,255,255,0.85) !important; }
-
-/* Borders */
-body.light-theme .border-dark-border { border-color: #D1D1D6 !important; }
-body.light-theme .divide-dark-border > * + * { border-color: #E5E5EA !important; }
-
-/* Text */
-body.light-theme .text-white { color: #1C1C1E !important; }
-body.light-theme .text-text-primary { color: #1C1C1E !important; }
-body.light-theme .text-text-secondary { color: #6E6E73 !important; }
-body.light-theme .text-text-tertiary { color: #8E8E93 !important; }
-body.light-theme h1, body.light-theme h2, body.light-theme h3 { color: #1C1C1E !important; }
-
-/* Interactive states */
-body.light-theme .hover\:bg-dark-surface:hover { background-color: #F2F2F7 !important; }
-body.light-theme .hover\:bg-dark-surface\/50:hover { background-color: #F0F0F5 !important; }
-body.light-theme .hover\:bg-dark-border:hover { background-color: #E5E5EA !important; }
-body.light-theme .active\:bg-dark-border:active,
-body.light-theme .active\:bg-dark-border\/80:active { background-color: #D1D1D6 !important; }
-
-/* Nav bar */
-body.light-theme nav { background-color: rgba(242,242,247,0.92) !important; }
-
-/* Inputs */
-body.light-theme input, body.light-theme select, body.light-theme textarea {
-  background-color: #F2F2F7 !important;
-  color: #1C1C1E !important;
-  border-color: #D1D1D6 !important;
-}
-body.light-theme input::placeholder { color: #8E8E93 !important; }
-
-/* Scrollbar */
-body.light-theme ::-webkit-scrollbar-thumb { background: #C7C7CC; }
-body.light-theme ::-webkit-scrollbar-thumb:hover { background: #AEAEB2; }
-
-/* Accent colors — keep unchanged in light mode */
-body.light-theme .text-primary, body.light-theme .text-blue-500 { color: #007AFF !important; }
-body.light-theme .text-green-500 { color: #34C759 !important; }
-body.light-theme .text-red-500 { color: #FF3B30 !important; }
-body.light-theme .text-yellow-500 { color: #FF9500 !important; }
-body.light-theme .text-orange-500 { color: #FF9500 !important; }
-body.light-theme .text-purple-500 { color: #AF52DE !important; }
 
 #root {
   min-height: 100vh;
@@ -102,287 +46,202 @@ body.light-theme .text-purple-500 { color: #AF52DE !important; }
   flex-direction: column;
 }
 
+/* Numéraux de poids/temps — face condensée, empreinte de plaque frappée */
+.font-display,
+.weight-input,
+.timer-display {
+  font-family: '"Barlow Condensed"', 'Oswald', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
 /* Safe area padding pour iPhone X+ */
-.safe-area-top {
-  padding-top: env(safe-area-inset-top);
+.safe-area-top { padding-top: env(safe-area-inset-top); }
+.safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-area-left { padding-left: env(safe-area-inset-left); }
+.safe-area-right { padding-right: env(safe-area-inset-right); }
+
+/* ---- Browser surfaces : théisées, jamais laissées par défaut ---- */
+
+::selection {
+  background: rgba(229, 72, 77, 0.35);
+  color: #F5F3EF;
 }
 
-.safe-area-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.safe-area-left {
-  padding-left: env(safe-area-inset-left);
-}
-
-.safe-area-right {
-  padding-right: env(safe-area-inset-right);
-}
-
-/* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #38383A;
+  background: #2A2824;
   border-radius: 2px;
 }
+::-webkit-scrollbar-thumb:hover { background: #3A3630; }
+* { scrollbar-width: thin; scrollbar-color: #2A2824 transparent; }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #48484A;
+*:focus-visible {
+  outline: 2px solid #E5484D;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
-/* Input styles optimisés mobile */
 input, textarea, select, button {
   font-family: inherit;
   font-size: 16px; /* Empêche le zoom auto sur iOS */
+  accent-color: #E5484D;
 }
 
-input[type="number"] {
-  -moz-appearance: textfield;
-}
-
+input[type="number"] { -moz-appearance: textfield; }
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-/* Focus states accessibles */
-*:focus-visible {
-  outline: 2px solid #0A84FF;
-  outline-offset: 2px;
-}
-
 /* Disable pull-to-refresh sur mobile */
-body {
-  overscroll-behavior-y: contain;
-}
+body { overscroll-behavior-y: contain; }
 
-/* Animation classes utilitaires */
+/* ---- Animation utilitaires ---- */
+
 .animate-tap {
-  transition: transform 0.1s ease-in-out, opacity 0.1s ease-in-out;
+  transition: transform 0.1s ease-out, opacity 0.1s ease-out;
 }
-
 .animate-tap:active {
   transform: scale(0.97);
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
-/* Gradient backgrounds */
-.gradient-primary {
-  background: linear-gradient(135deg, #0A84FF 0%, #0051D5 100%);
+/* Effet "frappe" pour une valeur qui devient active (struck forward) */
+.animate-strike-in {
+  animation: strikeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.gradient-success {
-  background: linear-gradient(135deg, #32D74B 0%, #28A745 100%);
+/* État fantôme — valeurs des autres salles, désaturées derrière la valeur active */
+.ghost-value {
+  opacity: 0.42;
+  filter: saturate(0.35);
 }
 
-.gradient-warning {
-  background: linear-gradient(135deg, #FF9F0A 0%, #E68A00 100%);
-}
-
-.gradient-danger {
-  background: linear-gradient(135deg, #FF453A 0%, #D63030 100%);
-}
-
-/* Glass effect pour overlays */
 .glass {
-  background: rgba(28, 28, 30, 0.8);
+  background: rgba(21, 20, 18, 0.82);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
 
-/* Bottom sheet animation */
-.bottom-sheet-enter {
-  transform: translateY(100%);
-}
-
+.bottom-sheet-enter { transform: translateY(100%); }
 .bottom-sheet-enter-active {
   transform: translateY(0);
   transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
-
-.bottom-sheet-exit {
-  transform: translateY(0);
-}
-
+.bottom-sheet-exit { transform: translateY(0); }
 .bottom-sheet-exit-active {
   transform: translateY(100%);
   transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Hide scrollbar but keep functionality */
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
 
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-/* Number input optimisé pour gym */
-.weight-input {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.5px;
-}
-
-/* Ripple effect */
-.ripple {
-  position: relative;
-  overflow: hidden;
-}
-
+/* Ripple */
+.ripple { position: relative; overflow: hidden; }
 .ripple::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+  background: radial-gradient(circle at center, rgba(245, 243, 239, 0.25) 0%, transparent 70%);
   transform: scale(0);
   opacity: 0;
 }
-
 .ripple:active::after {
   transform: scale(2.5);
   opacity: 1;
   transition: transform 0.5s ease-out, opacity 0.3s ease-out;
 }
 
-/* Card elevation */
-.card-elevated {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
+.card-elevated { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.4); }
 
-/* Timer display */
-.timer-display {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Swipe hint animation */
 @keyframes swipeHint {
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(-10px); }
 }
+.swipe-hint { animation: swipeHint 1.5s ease-in-out 2; }
 
-.swipe-hint {
-  animation: swipeHint 1.5s ease-in-out 2;
-}
-
-/* Spin slow animation for update indicator */
 @keyframes spin-slow {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+.animate-spin-slow { animation: spin-slow 3s linear infinite; }
 
-.animate-spin-slow {
-  animation: spin-slow 3s linear infinite;
-}
-
-/* Progress bar styles */
+/* Barre de progression */
 .progress-bar {
   height: 4px;
-  background: #38383A;
+  background: #2A2824;
   border-radius: 2px;
   overflow: hidden;
 }
-
 .progress-bar-fill {
   height: 100%;
-  background: #0A84FF;
+  background: #E5484D;
   border-radius: 2px;
   transition: width 0.3s ease-out;
 }
 
-/* Badge styles */
+/* Badges — jamais de border-left coloré, la teinte remplit la forme */
 .badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
 }
+.badge-success { background: rgba(63, 166, 107, 0.18); color: #6FCB94; }
+.badge-warning { background: rgba(232, 185, 59, 0.18); color: #EFCB6F; }
+.badge-danger { background: rgba(229, 72, 77, 0.18); color: #F0797D; }
+.badge-primary { background: rgba(229, 72, 77, 0.18); color: #F0797D; }
 
-.badge-success {
-  background: rgba(50, 215, 75, 0.2);
-  color: #32D74B;
-}
-
-.badge-warning {
-  background: rgba(255, 159, 10, 0.2);
-  color: #FF9F0A;
-}
-
-.badge-danger {
-  background: rgba(255, 69, 58, 0.2);
-  color: #FF453A;
-}
-
-.badge-primary {
-  background: rgba(10, 132, 255, 0.2);
-  color: #0A84FF;
-}
-
-/* Skeleton loading */
 .skeleton {
-  background: linear-gradient(90deg, #1C1C1E 25%, #2C2C2E 50%, #1C1C1E 75%);
+  background: linear-gradient(90deg, #151412 25%, #1F1D1A 50%, #151412 75%);
   background-size: 200% 100%;
   animation: skeleton-loading 1.5s infinite;
 }
-
 @keyframes skeleton-loading {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
-/* Touch feedback */
-.touch-feedback {
-  transition: background-color 0.15s ease;
-}
+.touch-feedback { transition: background-color 0.15s ease; }
+.touch-feedback:active { background-color: rgba(245, 243, 239, 0.08); }
 
-.touch-feedback:active {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-/* Modal backdrop */
 .modal-backdrop {
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 
-/* Custom checkbox */
+/* Checkbox — anneau de plaque plutôt qu'une case générique */
 .custom-checkbox {
   appearance: none;
   width: 24px;
   height: 24px;
-  border: 2px solid #38383A;
-  border-radius: 6px;
+  border: 2px solid #3A3630;
+  border-radius: 999px;
   background: transparent;
   cursor: pointer;
   transition: all 0.2s ease;
 }
-
 .custom-checkbox:checked {
-  background: #0A84FF;
-  border-color: #0A84FF;
+  background: #3FA66B;
+  border-color: #3FA66B;
 }
-
 .custom-checkbox:checked::after {
   content: '✓';
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: #0B0A09;
   font-size: 14px;
   font-weight: bold;
 }

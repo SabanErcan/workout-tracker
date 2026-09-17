@@ -21,26 +21,24 @@ import {
   Zap,
 } from 'lucide-react'
 
-const GYM_COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6', '#06B6D4']
-
-function getGymColor(gymId, gyms) {
-  const idx = gyms?.findIndex(g => g.id === gymId) ?? -1
-  if (idx >= 0) return GYM_COLORS[idx % GYM_COLORS.length]
-  return '#3B82F6'
-}
 import { exerciseLibrary } from '../data/exercises/index.js'
 import { loadData, saveData, STORAGE_KEYS } from '../utils/storage.js'
-import { ChestSVG, BackSVG, ShoulderSVG, ArmSVG, LegSVG, CoreSVG } from './MuscleIllustration'
 import { toDisplay, toKg } from '../utils/units'
+import { getPlateColorKey, getPlateHex, PLATE_HEX } from '../utils/plateColors'
+import { PlateRing } from './ui/Plate'
 
-// Catégories musculaires avec illustrations SVG
+// Teinte unique pour les catégories de navigation — la couleur ne porte de
+// sens réel que pour le poids/la salle, jamais pour du chrome de navigation.
+const CATEGORY_ACCENT = PLATE_HEX.red
+
+// Catégories musculaires — rendus anatomiques réels (voir public/muscles/)
 const MUSCLE_CATEGORIES = [
-  { id: 'chest', name: 'Pectoraux', icon: Shield, accent: '#EF4444', SvgComponent: ChestSVG, muscles: ['Chest'] },
-  { id: 'back', name: 'Dos', icon: Layers, accent: '#3B82F6', SvgComponent: BackSVG, muscles: ['Back'] },
-  { id: 'shoulders', name: 'Épaules', icon: ChevronsUp, accent: '#F97316', SvgComponent: ShoulderSVG, muscles: ['Shoulders'] },
-  { id: 'arms', name: 'Bras', icon: Dumbbell, accent: '#A855F7', SvgComponent: ArmSVG, muscles: ['Biceps', 'Triceps', 'Forearms'] },
-  { id: 'legs', name: 'Jambes', icon: Zap, accent: '#22C55E', SvgComponent: LegSVG, muscles: ['Quadriceps', 'Hamstrings', 'Glutes', 'Calves', 'Adductors'] },
-  { id: 'core', name: 'Abdos', icon: Target, accent: '#EAB308', SvgComponent: CoreSVG, muscles: ['Core', 'Abs'] },
+  { id: 'chest', name: 'Pectoraux', icon: Shield, accent: CATEGORY_ACCENT, image: '/muscles/chest.webp', muscles: ['Chest'] },
+  { id: 'back', name: 'Dos', icon: Layers, accent: CATEGORY_ACCENT, image: '/muscles/back.webp', muscles: ['Back'] },
+  { id: 'shoulders', name: 'Épaules', icon: ChevronsUp, accent: CATEGORY_ACCENT, image: '/muscles/shoulders.webp', muscles: ['Shoulders'] },
+  { id: 'arms', name: 'Bras', icon: Dumbbell, accent: CATEGORY_ACCENT, image: '/muscles/arms.webp', muscles: ['Biceps', 'Triceps', 'Forearms'] },
+  { id: 'legs', name: 'Jambes', icon: Zap, accent: CATEGORY_ACCENT, image: '/muscles/legs.webp', muscles: ['Quadriceps', 'Hamstrings', 'Glutes', 'Calves', 'Adductors'] },
+  { id: 'core', name: 'Abdos', icon: Target, accent: CATEGORY_ACCENT, image: '/muscles/core.webp', muscles: ['Core', 'Abs'] },
 ]
 
 /**
@@ -146,6 +144,8 @@ export default function ExerciseTracker({ workoutData }) {
                 weight: set.weight,
                 reps: set.reps,
                 workoutId: workout.id,
+                exerciseId: ex.exerciseId,
+                timestamp: set.timestamp,
                 gymId: workout.gymId || null,
               })
             }
@@ -158,12 +158,24 @@ export default function ExerciseTracker({ workoutData }) {
     return history.sort((a, b) => new Date(b.date) - new Date(a.date))
   }, [selectedExercise, workoutHistory])
   
-  // Meilleur record (1RM estimé)
+  const currentGymId = userSettings?.currentGym || null
+
+  // Record et dernière perf ne doivent JAMAIS mélanger deux salles : le même
+  // exercice peut avoir une charge très différente d'une salle à l'autre
+  // (câbles, machines, chargement différents) à force égale. On les calcule
+  // donc sur la salle active uniquement — la section "Par salle" plus bas
+  // reste le seul endroit où les autres salles apparaissent, explicitement.
+  const gymHistory = useMemo(() => {
+    if (!currentGymId) return exerciseHistory
+    return exerciseHistory.filter(h => h.gymId === currentGymId)
+  }, [exerciseHistory, currentGymId])
+
+  // Meilleur record (1RM estimé) — sur la salle active uniquement
   const personalRecord = useMemo(() => {
-    if (!exerciseHistory.length) return null
-    
+    if (!gymHistory.length) return null
+
     let best = { weight: 0, reps: 0, estimated1RM: 0 }
-    exerciseHistory.forEach(h => {
+    gymHistory.forEach(h => {
       // Formule Epley pour estimer 1RM
       const estimated1RM = h.weight * (1 + h.reps / 30)
       if (estimated1RM > best.estimated1RM) {
@@ -171,11 +183,11 @@ export default function ExerciseTracker({ workoutData }) {
       }
     })
     return best
-  }, [exerciseHistory])
-  
-  // Dernière performance
-  const lastPerformance = exerciseHistory[0] || null
-  
+  }, [gymHistory])
+
+  // Dernière performance — sur la salle active uniquement
+  const lastPerformance = gymHistory[0] || null
+
   // Vue détail exercice - PRIORITAIRE
   if (selectedExercise) {
     return (
@@ -186,7 +198,7 @@ export default function ExerciseTracker({ workoutData }) {
         lastPerformance={lastPerformance}
         workoutData={workoutData}
         gyms={gyms}
-        currentGym={userSettings?.currentGym || null}
+        currentGym={currentGymId}
         onBack={() => {
           setSelectedExercise(null)
         }}
@@ -198,7 +210,7 @@ export default function ExerciseTracker({ workoutData }) {
   if (searchQuery) {
     return (
       <div className="h-full flex flex-col">
-        <header className="bg-dark-surface border-b border-dark-border p-4 safe-area-top">
+        <header className="bg-dark-surface border-b border-dark-border p-4 pt-6 safe-area-top">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={20} />
             <input
@@ -207,9 +219,9 @@ export default function ExerciseTracker({ workoutData }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               autoFocus
-              className="w-full bg-dark-bg border border-dark-border rounded-xl pl-10 pr-10 py-3 text-white placeholder-text-secondary focus:border-primary focus:outline-none"
+              className="w-full bg-dark-bg border border-dark-border rounded-plate pl-10 pr-10 py-3 text-text-primary placeholder-text-tertiary focus:border-plate-red focus:outline-none transition-colors"
             />
-            <button 
+            <button
               onClick={() => setSearchQuery('')}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary"
             >
@@ -217,7 +229,7 @@ export default function ExerciseTracker({ workoutData }) {
             </button>
           </div>
         </header>
-        
+
         <div className="flex-1 overflow-y-auto">
           {searchResults.length === 0 ? (
             <div className="p-8 text-center text-text-secondary">
@@ -252,23 +264,23 @@ export default function ExerciseTracker({ workoutData }) {
     
     return (
       <div className="h-full flex flex-col">
-        <header className="bg-dark-surface border-b border-dark-border p-4 safe-area-top">
-          <button 
+        <header className="bg-dark-surface border-b border-dark-border p-4 pt-6 safe-area-top">
+          <button
             onClick={() => setSelectedCategory(null)}
-            className="flex items-center gap-2 text-primary mb-2"
+            className="flex items-center gap-2 text-plate-red mb-2 animate-tap"
           >
             <ChevronLeft size={20} />
             <span>Retour</span>
           </button>
           <div className="flex items-center gap-3">
             {(() => { const Icon = selectedCategory.icon; return (
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${selectedCategory.accent}22` }}>
-                <Icon size={24} strokeWidth={1.75} style={{ color: selectedCategory.accent }} />
-              </div>
+              <PlateRing color="red" size="md">
+                <Icon size={20} strokeWidth={1.75} className="text-plate-red" />
+              </PlateRing>
             ) })()}
             <div>
-              <h1 className="text-xl font-bold">{selectedCategory.name}</h1>
-              <p className="text-sm text-text-secondary">{exercises.length} exercices</p>
+              <h1 className="text-xl font-bold text-text-primary">{selectedCategory.name}</h1>
+              <p className="text-sm text-text-secondary font-display">{exercises.length} exercices</p>
             </div>
           </div>
         </header>
@@ -297,11 +309,11 @@ export default function ExerciseTracker({ workoutData }) {
     return (
       <div className="h-full flex flex-col">
         {/* Header */}
-        <header className="bg-dark-surface border-b border-dark-border p-4 safe-area-top">
-          <h1 className="text-xl font-bold">Exercices</h1>
+        <header className="bg-dark-surface border-b border-dark-border p-4 pt-6 safe-area-top">
+          <h1 className="text-xl font-bold text-text-primary">Exercices</h1>
           <p className="text-sm text-text-secondary">Choisis un muscle pour suivre tes progrès</p>
         </header>
-        
+
         {/* Barre de recherche */}
         <div className="p-4 bg-dark-surface">
           <div className="relative">
@@ -311,7 +323,7 @@ export default function ExerciseTracker({ workoutData }) {
               placeholder="Rechercher un exercice..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-dark-bg border border-dark-border rounded-xl pl-10 pr-4 py-3 text-white placeholder-text-secondary focus:border-primary focus:outline-none"
+              className="w-full bg-dark-bg border border-dark-border rounded-plate pl-10 pr-4 py-3 text-text-primary placeholder-text-tertiary focus:border-plate-red focus:outline-none transition-colors"
             />
           </div>
         </div>
@@ -321,8 +333,8 @@ export default function ExerciseTracker({ workoutData }) {
           {/* Section Favoris */}
           {favoriteExercises.length > 0 && (
             <div className="mb-6">
-              <h2 className="text-lg font-bold mb-3 flex items-center gap-2">
-                <Star size={20} className="text-yellow-500 fill-yellow-500" />
+              <h2 className="text-lg font-bold mb-3 flex items-center gap-2 text-text-primary">
+                <Star size={20} className="text-plate-yellow fill-plate-yellow" />
                 Favoris
               </h2>
               <div className="space-y-2">
@@ -341,41 +353,37 @@ export default function ExerciseTracker({ workoutData }) {
             </div>
           )}
           
-          {/* Grille des catégories */}
+          {/* Grille des catégories — l'anatomie porte la distinction, l'anneau rouge porte l'action */}
           <h2 className="text-sm font-semibold uppercase tracking-widest text-text-secondary mb-3">Groupes musculaires</h2>
           <div className="grid grid-cols-2 gap-3">
             {MUSCLE_CATEGORIES.map(cat => {
               const exerciseCount = exercisesByCategory[cat.id]?.length || 0
               const Icon = cat.icon
-              const SvgComp = cat.SvgComponent
               return (
                 <button
                   key={cat.id}
                   onClick={() => setSelectedCategory(cat)}
-                  className="bg-dark-surface rounded-2xl text-left active:scale-95 transition-transform overflow-hidden relative"
-                  style={{ borderWidth: 1, borderStyle: 'solid', borderColor: `${cat.accent}44`, minHeight: '148px' }}
+                  className="animate-tap bg-dark-surface rounded-plate-lg text-left overflow-hidden relative border border-dark-border shadow-plate"
+                  style={{ minHeight: '148px' }}
                 >
-                  {/* Accent glow top-left */}
-                  <div
-                    className="absolute -top-6 -left-6 w-24 h-24 rounded-full blur-2xl opacity-25"
-                    style={{ backgroundColor: cat.accent }}
+                  {/* Rendu anatomique — motif dominant, pas décoratif */}
+                  <img
+                    src={cat.image}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    className="absolute bottom-0 right-0 h-[132px] w-auto opacity-80 pointer-events-none select-none"
+                    style={{ maskImage: 'linear-gradient(to left, black 60%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to left, black 60%, transparent 100%)' }}
                   />
                   {/* Text content */}
                   <div className="relative z-10 p-4 flex flex-col" style={{ minHeight: '148px' }}>
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center mb-auto"
-                      style={{ backgroundColor: `${cat.accent}22` }}
-                    >
-                      <Icon size={20} strokeWidth={1.75} style={{ color: cat.accent }} />
-                    </div>
+                    <PlateRing color="red" size="sm" className="mb-auto">
+                      <Icon size={16} strokeWidth={1.75} className="text-plate-red" />
+                    </PlateRing>
                     <div className="mt-3">
-                      <h3 className="font-bold text-sm leading-tight">{cat.name}</h3>
-                      <p className="text-xs text-text-secondary mt-0.5">{exerciseCount} exos</p>
+                      <h3 className="font-bold text-sm leading-tight text-text-primary">{cat.name}</h3>
+                      <p className="text-xs text-text-secondary mt-0.5 font-display">{exerciseCount} exos</p>
                     </div>
-                  </div>
-                  {/* SVG anatomical illustration */}
-                  <div className="absolute bottom-0 right-0 w-[68px] h-[95px] opacity-75 pointer-events-none">
-                    <SvgComp color={cat.accent} />
                   </div>
                 </button>
               )
@@ -434,26 +442,26 @@ function ExerciseListItem({ exercise, workoutHistory, onClick, isFavorite, onTog
         }}
         className="flex-shrink-0 cursor-pointer hover:scale-110 transition-transform"
       >
-        <Star 
-          size={20} 
-          className={isFavorite ? 'text-yellow-500 fill-yellow-500' : 'text-text-secondary'} 
+        <Star
+          size={20}
+          className={isFavorite ? 'text-plate-yellow fill-plate-yellow' : 'text-text-secondary'}
         />
       </div>
-      
+
       {/* Info exercice */}
       <div className="flex-1 min-w-0">
-        <h3 className="font-semibold truncate">
+        <h3 className="font-semibold truncate text-text-primary">
           {exercise.nameTranslations?.fr || exercise.name}
         </h3>
         <p className="text-sm text-text-secondary truncate">
           {exercise.equipment?.type || 'Libre'}
         </p>
       </div>
-      
+
       {/* Stats */}
       {lastWeight && (
-        <div className="text-right flex-shrink-0">
-          <div className="font-bold text-primary">{toDisplay(lastWeight, weightUnit)} {weightUnit}</div>
+        <div className="text-right flex-shrink-0 font-display">
+          <div className="font-bold text-plate-red">{toDisplay(lastWeight, weightUnit)} {weightUnit}</div>
           <div className="text-xs text-text-secondary">{lastReps} reps</div>
         </div>
       )}
@@ -486,33 +494,33 @@ function FavoriteExerciseItem({ exercise, workoutHistory, onClick, isFavorite, o
   }
   
   return (
-    <div className="bg-dark-surface rounded-xl overflow-hidden">
+    <div className="bg-dark-surface rounded-plate-lg overflow-hidden shadow-plate">
       <button
         onClick={onClick}
-        className="w-full p-4 flex items-center gap-3 text-left hover:bg-dark-border active:bg-dark-border transition-colors"
+        className="w-full p-4 flex items-center gap-3 text-left touch-feedback transition-colors"
       >
         {/* Étoile favori (non cliquable, juste affichage) */}
         <div className="flex-shrink-0">
-          <Star 
-            size={20} 
-            className="text-yellow-500 fill-yellow-500"
+          <Star
+            size={20}
+            className="text-plate-yellow fill-plate-yellow"
           />
         </div>
-        
+
         {/* Info exercice */}
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold truncate">
+          <h3 className="font-semibold truncate text-text-primary">
             {exercise.nameTranslations?.fr || exercise.name}
           </h3>
           <p className="text-sm text-text-secondary truncate">
             {exercise.equipment?.type || 'Libre'}
           </p>
         </div>
-        
+
         {/* Stats */}
         {lastWeight && (
-          <div className="text-right flex-shrink-0">
-            <div className="font-bold text-primary">{toDisplay(lastWeight, weightUnit)} {weightUnit}</div>
+          <div className="text-right flex-shrink-0 font-display">
+            <div className="font-bold text-plate-red">{toDisplay(lastWeight, weightUnit)} {weightUnit}</div>
             <div className="text-xs text-text-secondary">{lastReps} reps</div>
           </div>
         )}
@@ -553,8 +561,8 @@ function RecentExercises({ workoutHistory, onSelect, weightUnit = 'kg' }) {
   
   return (
     <div className="mt-6">
-      <h2 className="text-lg font-bold mb-3 flex items-center gap-2">
-        <History size={20} className="text-primary" />
+      <h2 className="text-lg font-bold mb-3 flex items-center gap-2 text-text-primary">
+        <History size={20} className="text-plate-red" />
         Récents
       </h2>
       <div className="space-y-2">
@@ -562,17 +570,17 @@ function RecentExercises({ workoutHistory, onSelect, weightUnit = 'kg' }) {
           <button
             key={`${ex.exerciseId}-${i}`}
             onClick={() => onSelect(ex)}
-            className="w-full bg-dark-surface rounded-xl p-4 flex items-center gap-4 text-left hover:bg-dark-border active:scale-98 transition-all"
+            className="animate-tap touch-feedback w-full bg-dark-surface rounded-plate-lg p-4 flex items-center gap-4 text-left shadow-plate"
           >
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold truncate">{ex.name}</h3>
+              <h3 className="font-semibold truncate text-text-primary">{ex.name}</h3>
               <p className="text-xs text-text-secondary">
                 {new Date(ex.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
               </p>
             </div>
             {ex.lastSet && (
-              <div className="text-right">
-                <div className="font-bold text-primary">{toDisplay(ex.lastSet.weight, weightUnit)} {weightUnit}</div>
+              <div className="text-right font-display">
+                <div className="font-bold text-plate-red">{toDisplay(ex.lastSet.weight, weightUnit)} {weightUnit}</div>
                 <div className="text-xs text-text-secondary">{ex.lastSet.reps} reps</div>
               </div>
             )}
@@ -594,6 +602,22 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
   )
   const [reps, setReps] = useState(lastPerformance?.reps?.toString() || '')
   const [sets, setSets] = useState('1')
+  // Salle vers laquelle logger cette série — distincte du "currentGym" global,
+  // pour ne jamais mélanger les charges de deux salles par oubli de changement
+  // dans les réglages (voir logGym / handleAddSet).
+  const [logGym, setLogGym] = useState(currentGym)
+  const currentGymName = useMemo(
+    () => (currentGym ? gyms?.find(g => g.id === currentGym)?.name : null),
+    [currentGym, gyms]
+  )
+
+  // À l'ouverture du sheet, retombe sur la salle active, ou l'unique salle
+  // enregistrée s'il n'y en a qu'une — jamais une sélection périmée.
+  useEffect(() => {
+    if (showAddSet) {
+      setLogGym(currentGym || (gyms?.length === 1 ? gyms[0].id : null))
+    }
+  }, [showAddSet, currentGym, gyms])
 
   // Dernière perf par salle (history trié du plus récent au plus ancien)
   const gymStats = useMemo(() => {
@@ -626,7 +650,7 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
       reps: parseInt(reps),
       sets: numSets,
       date: new Date().toISOString(),
-      gymId: currentGym,
+      gymId: logGym,
     })
 
     setShowAddSet(false)
@@ -648,26 +672,26 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <header className="bg-dark-surface border-b border-dark-border p-4 safe-area-top">
-        <button 
+      <header className="bg-dark-surface border-b border-dark-border p-4 pt-6 safe-area-top">
+        <button
           onClick={onBack}
-          className="flex items-center gap-2 text-primary mb-3"
+          className="flex items-center gap-2 text-plate-red mb-3 animate-tap"
         >
           <ChevronLeft size={20} />
           <span>Retour</span>
         </button>
-        <h1 className="text-xl font-bold">
+        <h1 className="text-xl font-bold text-text-primary">
           {exercise.nameTranslations?.fr || exercise.name}
         </h1>
         <p className="text-sm text-text-secondary">
-          {exercise.equipment?.type || 'Poids libre'} • {exercise.category?.primary}
+          {exercise.equipment?.type || 'Poids libre'} &bull; {exercise.category?.primary}
         </p>
       </header>
       
       {/* Stats rapides */}
       <div className="px-4 pt-4 pb-2 space-y-3">
 
-        {/* Par salle — section principale si données disponibles */}
+        {/* Par salle — la salle active est frappée au premier plan, les autres restent fantômes derrière */}
         {gymStats.length > 0 ? (
           <div>
             <div className="flex items-center gap-1.5 mb-2">
@@ -675,60 +699,69 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
               <span className="text-xs uppercase tracking-widest text-text-secondary font-semibold">Par salle</span>
             </div>
             <div className="space-y-2">
-              {gymStats.map(({ gymId, gymName, weight: w, reps: r }) => {
-                const color = getGymColor(gymId, gyms)
-                const isActive = gymId === currentGym
-                return (
-                  <div
-                    key={gymId}
-                    className="flex items-center gap-3 rounded-xl px-4 py-3"
-                    style={{
-                      backgroundColor: isActive ? `${color}22` : `${color}0d`,
-                      borderWidth: 1,
-                      borderStyle: 'solid',
-                      borderColor: isActive ? `${color}66` : `${color}33`,
-                    }}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-semibold truncate" style={{ color }}>{gymName}</div>
-                      <div className="text-xs text-text-secondary mt-0.5">dernière fois</div>
+              {[...gymStats]
+                .sort((a, b) => (a.gymId === currentGym ? -1 : b.gymId === currentGym ? 1 : 0))
+                .map(({ gymId, gymName, weight: w, reps: r }) => {
+                  const colorKey = getPlateColorKey(gymId, gyms)
+                  const hex = getPlateHex(gymId, gyms)
+                  const isActive = gymId === currentGym
+                  return (
+                    <div
+                      key={gymId}
+                      className={`flex items-center gap-3 rounded-plate-lg px-4 py-3 border ${
+                        isActive ? 'bg-dark-elevated animate-strike-in' : 'bg-dark-surface ghost-value'
+                      }`}
+                      style={{ borderColor: isActive ? hex : '#2A2824' }}
+                    >
+                      <PlateRing color={colorKey} size="sm" />
+                      <div className="flex-1 min-w-0">
+                        <div className={`text-xs font-semibold truncate ${isActive ? '' : 'text-text-secondary'}`} style={isActive ? { color: hex } : undefined}>
+                          {gymName}
+                        </div>
+                        <div className="text-xs text-text-secondary mt-0.5">dernière fois</div>
+                      </div>
+                      <div className="text-right font-display">
+                        <span className="text-2xl font-bold" style={{ color: isActive ? hex : undefined }}>
+                          {toDisplay(w, weightUnit)}
+                        </span>
+                        <span className="text-sm text-text-secondary ml-1">{weightUnit}</span>
+                        <div className="text-xs text-text-secondary">&times; {r} reps</div>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-2xl font-bold text-white">{toDisplay(w, weightUnit)}</span>
-                      <span className="text-sm text-text-secondary ml-1">{weightUnit}</span>
-                      <div className="text-xs text-text-secondary">× {r} reps</div>
-                    </div>
-                  </div>
-                )
-              })}
+                  )
+                })}
             </div>
           </div>
         ) : (
           /* Record + Dernier côte à côte si pas encore de données par salle */
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-gradient-to-br from-yellow-500/20 to-orange-500/20 rounded-xl p-4 border border-yellow-500/30">
+            <div className="bg-dark-surface rounded-plate-lg p-4 border border-plate-yellow/30 shadow-plate">
               <div className="flex items-center gap-2 mb-2">
-                <Flame size={16} className="text-yellow-500" />
-                <span className="text-xs text-text-secondary uppercase tracking-wide">Record</span>
+                <Flame size={16} className="text-plate-yellow" />
+                <span className="text-xs text-text-secondary uppercase tracking-wide">
+                  Record{currentGymName ? ` · ${currentGymName}` : ''}
+                </span>
               </div>
               {personalRecord ? (
                 <>
-                  <div className="text-2xl font-bold">{toDisplay(personalRecord.weight, weightUnit)} {weightUnit}</div>
-                  <div className="text-sm text-text-secondary">× {personalRecord.reps} reps</div>
+                  <div className="text-2xl font-bold font-display text-plate-yellow">{toDisplay(personalRecord.weight, weightUnit)} {weightUnit}</div>
+                  <div className="text-sm text-text-secondary font-display">&times; {personalRecord.reps} reps</div>
                 </>
               ) : (
                 <div className="text-text-secondary text-sm">Aucun</div>
               )}
             </div>
-            <div className="bg-dark-surface rounded-xl p-4 border border-dark-border">
+            <div className="bg-dark-surface rounded-plate-lg p-4 border border-dark-border shadow-plate">
               <div className="flex items-center gap-2 mb-2">
-                <Clock size={16} className="text-primary" />
-                <span className="text-xs text-text-secondary uppercase tracking-wide">Dernier</span>
+                <Clock size={16} className="text-plate-red" />
+                <span className="text-xs text-text-secondary uppercase tracking-wide">
+                  Dernier{currentGymName ? ` · ${currentGymName}` : ''}
+                </span>
               </div>
               {lastPerformance ? (
                 <>
-                  <div className="text-2xl font-bold">{toDisplay(lastPerformance.weight, weightUnit)} {weightUnit}</div>
-                  <div className="text-sm text-text-secondary">× {lastPerformance.reps} reps</div>
+                  <div className="text-2xl font-bold font-display text-text-primary">{toDisplay(lastPerformance.weight, weightUnit)} {weightUnit}</div>
+                  <div className="text-sm text-text-secondary font-display">&times; {lastPerformance.reps} reps</div>
                 </>
               ) : (
                 <div className="text-text-secondary text-sm">Aucun</div>
@@ -742,20 +775,20 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
       <div className="px-4 mb-4">
         <button
           onClick={() => setShowAddSet(true)}
-          className="w-full bg-primary text-white rounded-xl py-4 font-bold flex items-center justify-center gap-2 active:scale-98 transition-transform"
+          className="animate-tap w-full bg-plate-red text-dark-bg rounded-plate py-4 font-bold flex items-center justify-center gap-2 min-h-touch shadow-plate-glow-red"
         >
           <Plus size={20} />
           Ajouter une série
         </button>
       </div>
-      
+
       {/* Historique */}
       <div className="flex-1 overflow-y-auto px-4 pb-4">
-        <h2 className="text-lg font-bold mb-3 flex items-center gap-2">
-          <TrendingUp size={20} className="text-primary" />
+        <h2 className="text-lg font-bold mb-3 flex items-center gap-2 text-text-primary">
+          <TrendingUp size={20} className="text-plate-red" />
           Historique
         </h2>
-        
+
         {historyByDay.length === 0 ? (
           <div className="text-center py-8 text-text-secondary">
             <Target size={48} className="mx-auto mb-3 opacity-50" />
@@ -765,28 +798,35 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
         ) : (
           <div className="space-y-3">
             {historyByDay.map((day, i) => (
-              <div key={i} className="bg-dark-surface rounded-xl p-4">
+              <div key={i} className="bg-dark-surface rounded-plate-lg p-4 shadow-plate">
                 <div className="text-sm text-text-secondary mb-2">
-                  {new Date(day.date).toLocaleDateString('fr-FR', { 
-                    weekday: 'long', 
-                    day: 'numeric', 
-                    month: 'long' 
+                  {new Date(day.date).toLocaleDateString('fr-FR', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long'
                   })}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {day.sets.map((set, j) => {
-                    const color = set.gymId ? getGymColor(set.gymId, gyms) : null
+                    const hex = set.gymId ? getPlateHex(set.gymId, gyms) : null
                     return (
                       <div
                         key={j}
-                        className="flex items-center gap-1.5 bg-dark-bg px-3 py-2 rounded-lg text-sm"
+                        className="group flex items-center gap-1.5 bg-dark-bg pl-3 pr-1.5 py-2 rounded-plate text-sm font-display"
                       >
-                        {color && (
-                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+                        {hex && (
+                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: hex }} />
                         )}
-                        <span className="font-bold">{toDisplay(set.weight, weightUnit)}</span>
-                        <span className="text-text-secondary"> {weightUnit} × </span>
-                        <span className="font-bold">{set.reps}</span>
+                        <span className="font-bold text-text-primary">{toDisplay(set.weight, weightUnit)}</span>
+                        <span className="text-text-secondary"> {weightUnit} &times; </span>
+                        <span className="font-bold text-text-primary">{set.reps}</span>
+                        <button
+                          onClick={() => workoutData.deleteLoggedSet(set.workoutId, set.exerciseId, set.timestamp)}
+                          aria-label="Supprimer cette série"
+                          className="ml-1 w-6 h-6 flex items-center justify-center rounded-full text-text-tertiary hover:text-plate-red hover:bg-plate-red/10 active:scale-90 transition-all"
+                        >
+                          <X size={14} />
+                        </button>
                       </div>
                     )
                   })}
@@ -799,82 +839,119 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
       
       {/* Modal ajout série */}
       {showAddSet && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60">
-          <div className="w-full max-w-lg bg-dark-surface rounded-t-3xl p-6 animate-slide-up safe-area-bottom">
+        <div className="fixed inset-0 z-50 flex items-end justify-center modal-backdrop">
+          <div className="w-full max-w-lg bg-dark-surface rounded-t-plate-xl p-6 animate-slide-up safe-area-bottom shadow-plate-lg">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold">Nouvelle série</h2>
-              <button onClick={() => setShowAddSet(false)} className="p-2">
+              <h2 className="text-xl font-bold text-text-primary">Nouvelle série</h2>
+              <button onClick={() => setShowAddSet(false)} className="p-2 text-text-secondary animate-tap">
                 <X size={24} />
               </button>
             </div>
-            {/* Salle active */}
-            {currentGym && gyms && gyms.length > 0 && (() => {
-              const gym = gyms.find(g => g.id === currentGym)
-              if (!gym) return null
-              const color = getGymColor(currentGym, gyms)
+            {/* Salle de cette série — toujours confirmée ici pour ne jamais mélanger
+                les charges de deux salles par oubli de changement dans les réglages */}
+            {gyms && gyms.length > 1 && (
+              <div className="mb-4">
+                <div className="flex items-center gap-1.5 mb-2">
+                  <MapPin size={12} className="text-text-secondary" />
+                  <span className="text-xs uppercase tracking-widest text-text-secondary font-semibold">Cette série est faite à</span>
+                </div>
+                <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+                  {gyms.map(gym => {
+                    const colorKey = getPlateColorKey(gym.id, gyms)
+                    const hex = getPlateHex(gym.id, gyms)
+                    const isActive = logGym === gym.id
+                    return (
+                      <button
+                        key={gym.id}
+                        type="button"
+                        onClick={() => {
+                          setLogGym(gym.id)
+                          if (gym.id !== currentGym) workoutData.selectGym(gym.id)
+                        }}
+                        className={`flex-shrink-0 flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border transition-all animate-tap ${
+                          isActive ? 'bg-dark-elevated' : 'bg-transparent'
+                        }`}
+                        style={{ borderColor: isActive ? hex : '#2A2824' }}
+                      >
+                        <PlateRing color={colorKey} size="sm" />
+                        <span className="text-sm font-medium whitespace-nowrap" style={{ color: isActive ? hex : undefined }}>
+                          {gym.name}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            {gyms && gyms.length === 1 && logGym && (() => {
+              const gym = gyms[0]
+              const colorKey = getPlateColorKey(logGym, gyms)
+              const hex = getPlateHex(logGym, gyms)
               return (
-                <div className="flex items-center gap-2 mb-4 px-3 py-2 rounded-xl" style={{ backgroundColor: `${color}22` }}>
-                  <MapPin size={14} style={{ color }} />
-                  <span className="text-sm font-medium" style={{ color }}>{gym.name}</span>
+                <div className="flex items-center gap-2 mb-4 px-3 py-2 rounded-plate bg-dark-elevated border" style={{ borderColor: `${hex}55` }}>
+                  <PlateRing color={colorKey} size="sm">
+                    <MapPin size={12} style={{ color: hex }} />
+                  </PlateRing>
+                  <span className="text-sm font-medium" style={{ color: hex }}>{gym.name}</span>
                 </div>
               )
             })()}
-            
+
             <div className="space-y-4">
               {/* Poids */}
               <div>
                 <label className="block text-sm text-text-secondary mb-2">Poids (kg)</label>
                 <div className="flex gap-2">
-                  <button 
+                  <button
                     onClick={() => setWeight(w => String(Math.max(0, (parseFloat(w) || 0) - 2.5)))}
-                    className="w-14 h-14 bg-dark-bg rounded-xl text-xl font-bold"
+                    className="animate-tap w-14 h-14 bg-dark-elevated rounded-plate text-xl font-bold text-text-primary min-h-touch min-w-touch"
                   >
-                    -
+                    &minus;
                   </button>
                   <input
                     type="number"
                     inputMode="decimal"
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
-                    className="flex-1 bg-dark-bg border border-dark-border rounded-xl text-center text-2xl font-bold focus:border-primary focus:outline-none"
+                    className="flex-1 min-w-0 bg-dark-bg border border-dark-border rounded-plate text-center text-2xl font-bold font-display text-text-primary focus:border-plate-red focus:outline-none transition-colors"
                     placeholder="0"
                   />
-                  <button 
+                  <button
                     onClick={() => setWeight(w => String((parseFloat(w) || 0) + 2.5))}
-                    className="w-14 h-14 bg-dark-bg rounded-xl text-xl font-bold"
+                    className="animate-tap w-14 h-14 bg-dark-elevated rounded-plate text-xl font-bold text-text-primary min-h-touch min-w-touch"
                   >
                     +
                   </button>
                 </div>
               </div>
-              
+
               {/* Reps */}
               <div>
                 <label className="block text-sm text-text-secondary mb-2">Répétitions</label>
                 <div className="flex gap-2">
-                  <button 
+                  <button
                     onClick={() => setReps(r => String(Math.max(1, (parseInt(r) || 0) - 1)))}
-                    className="w-14 h-14 bg-dark-bg rounded-xl text-xl font-bold"
+                    className="animate-tap w-14 h-14 bg-dark-elevated rounded-plate text-xl font-bold text-text-primary min-h-touch min-w-touch"
                   >
-                    -
+                    &minus;
                   </button>
                   <input
                     type="number"
                     inputMode="numeric"
                     value={reps}
                     onChange={(e) => setReps(e.target.value)}
-                    className="flex-1 bg-dark-bg border border-dark-border rounded-xl text-center text-2xl font-bold focus:border-primary focus:outline-none"
+                    className="flex-1 min-w-0 bg-dark-bg border border-dark-border rounded-plate text-center text-2xl font-bold font-display text-text-primary focus:border-plate-red focus:outline-none transition-colors"
                     placeholder="0"
                   />
-                  <button 
+                  <button
                     onClick={() => setReps(r => String((parseInt(r) || 0) + 1))}
-                    className="w-14 h-14 bg-dark-bg rounded-xl text-xl font-bold"
+                    className="animate-tap w-14 h-14 bg-dark-elevated rounded-plate text-xl font-bold text-text-primary min-h-touch min-w-touch"
                   >
                     +
                   </button>
                 </div>
               </div>
-              
+
               {/* Nombre de séries */}
               <div>
                 <label className="block text-sm text-text-secondary mb-2">Nombre de séries identiques</label>
@@ -883,10 +960,10 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
                     <button
                       key={n}
                       onClick={() => setSets(String(n))}
-                      className={`w-12 h-12 rounded-xl font-bold transition-colors ${
-                        sets === String(n) 
-                          ? 'bg-primary text-white' 
-                          : 'bg-dark-bg text-text-secondary'
+                      className={`animate-tap w-12 h-12 rounded-plate font-bold font-display transition-colors ${
+                        sets === String(n)
+                          ? 'bg-plate-red text-dark-bg'
+                          : 'bg-dark-elevated text-text-secondary'
                       }`}
                     >
                       {n}
@@ -894,12 +971,12 @@ function ExerciseDetail({ exercise, history, personalRecord, lastPerformance, wo
                   ))}
                 </div>
               </div>
-              
+
               {/* Bouton valider */}
               <button
                 onClick={handleAddSet}
                 disabled={!weight || !reps}
-                className="w-full bg-primary text-white rounded-xl py-4 font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+                className="animate-tap w-full bg-plate-red text-dark-bg rounded-plate py-4 font-bold flex items-center justify-center gap-2 min-h-touch shadow-plate-glow-red disabled:shadow-none disabled:bg-dark-elevated disabled:text-text-tertiary disabled:cursor-not-allowed mt-4"
               >
                 <Check size={20} />
                 Enregistrer {sets !== '1' ? `${sets} séries` : '1 série'}

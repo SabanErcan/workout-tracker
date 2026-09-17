@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { 
+import {
   ChevronDown,
   ChevronUp,
   Clock,
@@ -13,6 +13,8 @@ import {
   Copy,
   Filter
 } from 'lucide-react'
+import { GymBadge } from './ui/Plate'
+import { getPlateColorKey, getPlateHex } from '../utils/plateColors'
 
 /**
  * Historique amélioré - Vue claire par jour
@@ -124,35 +126,35 @@ export default function History({ workoutData, onStartWorkout }) {
   return (
     <div className="h-full flex flex-col bg-dark-bg">
       {/* Header */}
-      <header className="bg-dark-surface border-b border-dark-border p-4 safe-area-top">
-        <h1 className="text-xl font-bold mb-1">Historique</h1>
+      <header className="bg-dark-surface border-b border-dark-border p-4">
+        <h1 className="text-xl font-bold mb-1 text-text-primary">Historique</h1>
         <p className="text-sm text-text-secondary">
           {globalStats.totalDays} jour{globalStats.totalDays > 1 ? 's' : ''} d'entraînement
         </p>
-        
+
         {/* Stats rapides */}
-        <div className="flex gap-4 mt-3">
+        <div className="flex gap-5 mt-3">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center">
-              <Dumbbell size={16} className="text-primary" />
+            <div className="w-9 h-9 rounded-plate border border-plate-red/40 bg-plate-red/10 flex items-center justify-center flex-shrink-0">
+              <Dumbbell size={16} className="text-plate-red" />
             </div>
             <div>
-              <div className="text-lg font-bold">{globalStats.totalSets}</div>
-              <div className="text-xs text-text-secondary">séries</div>
+              <div className="font-display font-bold text-xl leading-none text-text-primary">{globalStats.totalSets}</div>
+              <div className="text-xs text-text-secondary mt-0.5">séries</div>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
-              <Weight size={16} className="text-green-500" />
+            <div className="w-9 h-9 rounded-plate border border-plate-green/40 bg-plate-green/10 flex items-center justify-center flex-shrink-0">
+              <Weight size={16} className="text-plate-green" />
             </div>
             <div>
-              <div className="text-lg font-bold">{Math.round(globalStats.totalVolume / 1000)}k</div>
-              <div className="text-xs text-text-secondary">kg total</div>
+              <div className="font-display font-bold text-xl leading-none text-text-primary">{Math.round(globalStats.totalVolume / 1000)}k</div>
+              <div className="text-xs text-text-secondary mt-0.5">kg total</div>
             </div>
           </div>
         </div>
       </header>
-      
+
       {/* Barre de recherche */}
       <div className="p-4 bg-dark-surface border-b border-dark-border space-y-3">
         {/* Recherche */}
@@ -163,18 +165,18 @@ export default function History({ workoutData, onStartWorkout }) {
             placeholder="Rechercher un exercice..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-dark-bg border border-dark-border rounded-xl pl-10 pr-10 py-2.5 text-white placeholder-text-secondary focus:border-primary focus:outline-none"
+            className="w-full bg-dark-bg border border-dark-border rounded-plate pl-10 pr-10 py-2.5 text-text-primary placeholder-text-tertiary focus:border-plate-red focus:outline-none focus:ring-2 focus:ring-plate-red/30 transition-colors"
           />
           {searchQuery && (
-            <button 
+            <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary transition-colors"
             >
               <X size={18} />
             </button>
           )}
         </div>
-        
+
         {/* Filtre par salle */}
         {gyms && gyms.length > 0 && (
           <div>
@@ -182,12 +184,12 @@ export default function History({ workoutData, onStartWorkout }) {
               <Filter size={16} className="text-text-secondary" />
               <span className="text-sm text-text-secondary">Filtrer par salle</span>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-2">
+            <div className="flex gap-2 overflow-x-auto pb-2 hide-scrollbar">
               <button
                 onClick={() => setSelectedGym(null)}
-                className={`px-4 py-2 rounded-xl whitespace-nowrap transition-colors ${
+                className={`flex-shrink-0 px-4 py-2 rounded-plate whitespace-nowrap font-medium transition-all animate-tap min-h-touch ${
                   selectedGym === null
-                    ? 'bg-primary text-white'
+                    ? 'bg-dark-elevated text-text-primary border border-text-tertiary'
                     : 'bg-dark-bg text-text-secondary border border-dark-border'
                 }`}
               >
@@ -197,13 +199,13 @@ export default function History({ workoutData, onStartWorkout }) {
                 <button
                   key={gym.id}
                   onClick={() => setSelectedGym(gym.id)}
-                  className={`px-4 py-2 rounded-xl whitespace-nowrap transition-colors ${
-                    selectedGym === gym.id
-                      ? 'bg-primary text-white'
-                      : 'bg-dark-bg text-text-secondary border border-dark-border'
-                  }`}
+                  className="flex-shrink-0 animate-tap"
                 >
-                  {gym.name}
+                  <GymBadge
+                    name={gym.name}
+                    color={getPlateColorKey(gym.id, gyms)}
+                    active={selectedGym === gym.id}
+                  />
                 </button>
               ))}
             </div>
@@ -215,8 +217,10 @@ export default function History({ workoutData, onStartWorkout }) {
       <div className="flex-1 overflow-y-auto">
         {filteredHistory.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-            <Calendar size={64} className="text-text-secondary mb-4 opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">Aucun historique</h3>
+            <div className="w-16 h-16 rounded-full border-2 border-dark-border flex items-center justify-center mb-4">
+              <Calendar size={28} className="text-text-tertiary" />
+            </div>
+            <h3 className="text-lg font-semibold mb-2 text-text-primary">Aucun historique</h3>
             <p className="text-text-secondary">
               {searchQuery ? `Aucun résultat pour "${searchQuery}"` : 'Commence à enregistrer tes séries !'}
             </p>
@@ -248,12 +252,14 @@ function DayCard({ day, gyms, isExpanded, onToggle, onRepeat }) {
   const isToday = new Date().toDateString() === date.toDateString()
   const isYesterday = new Date(Date.now() - 86400000).toDateString() === date.toDateString()
   
-  const dateLabel = isToday ? "Aujourd'hui" : 
-                    isYesterday ? 'Hier' : 
-                    date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  // Le titre porte toujours la date réelle ; le badge "Aujourd'hui"/"Hier"
+  // est l'indicateur relatif — jamais les deux disant la même chose.
+  const dateLabel = date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const relativeLabel = isToday ? "Aujourd'hui" : isYesterday ? 'Hier' : null
   
   const gymName = gyms?.find(g => g.id === day.gymId)?.name
-  
+  const gymHex = day.gymId ? getPlateHex(day.gymId, gyms || []) : null
+
   const handleRepeat = () => {
     if (onRepeat) {
       // Créer une nouvelle séance avec les mêmes exercices
@@ -274,23 +280,26 @@ function DayCard({ day, gyms, isExpanded, onToggle, onRepeat }) {
   }
   
   return (
-    <div className="bg-dark-surface rounded-2xl overflow-hidden">
+    <div className="bg-dark-surface rounded-plate-lg overflow-hidden shadow-plate">
       {/* Header cliquable */}
       <button
         onClick={onToggle}
-        className="w-full p-4 text-left"
+        className="w-full p-4 text-left animate-tap"
       >
         <div className="flex items-center justify-between">
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-semibold capitalize">{dateLabel}</h3>
-              {isToday && (
-                <span className="px-2 py-0.5 bg-primary/20 text-primary text-xs rounded-full">
-                  Aujourd'hui
+              <h3 className="font-semibold capitalize text-text-primary">{dateLabel}</h3>
+              {relativeLabel && (
+                <span className="px-2 py-0.5 bg-plate-red/15 text-plate-red text-xs rounded-full font-medium">
+                  {relativeLabel}
                 </span>
               )}
               {gymName && (
-                <span className="flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full">
+                <span
+                  className="flex items-center gap-1 px-2 py-0.5 text-xs rounded-full font-medium"
+                  style={{ backgroundColor: `${gymHex}22`, color: gymHex }}
+                >
                   <MapPin size={12} />
                   {gymName}
                 </span>
@@ -300,7 +309,7 @@ function DayCard({ day, gyms, isExpanded, onToggle, onRepeat }) {
               <span>{day.exercisesList.length} exercice{day.exercisesList.length > 1 ? 's' : ''}</span>
               <span>•</span>
               <span>{day.totalSets} séries</span>
-              {day.duration && (
+              {!!day.duration && (
                 <>
                   <span>•</span>
                   <span className="flex items-center gap-1">
@@ -311,19 +320,19 @@ function DayCard({ day, gyms, isExpanded, onToggle, onRepeat }) {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-shrink-0">
             <div className="text-right">
-              <div className="font-bold text-primary">{Math.round(day.totalVolume)} kg</div>
-              <div className="text-xs text-text-secondary">volume</div>
+              <div className="font-display font-bold text-xl leading-none text-plate-red">{Math.round(day.totalVolume)} <span className="text-xs font-sans font-medium">kg</span></div>
+              <div className="text-xs text-text-secondary mt-0.5">volume</div>
             </div>
-            {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+            {isExpanded ? <ChevronUp size={20} className="text-text-secondary" /> : <ChevronDown size={20} className="text-text-secondary" />}
           </div>
         </div>
       </button>
-      
+
       {/* Détails */}
       {isExpanded && (
-        <div className="px-4 pb-4 space-y-3">
+        <div className="px-4 pb-4 space-y-3 animate-fade-in">
           {/* Bouton refaire séance */}
           {onRepeat && (
             <button
@@ -331,32 +340,32 @@ function DayCard({ day, gyms, isExpanded, onToggle, onRepeat }) {
                 e.stopPropagation()
                 handleRepeat()
               }}
-              className="w-full flex items-center justify-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary py-3 rounded-xl transition-colors font-medium"
+              className="w-full flex items-center justify-center gap-2 bg-plate-red/10 hover:bg-plate-red/20 text-plate-red py-3 rounded-plate transition-colors font-medium animate-tap min-h-touch"
             >
               <Copy size={18} />
               Refaire cette séance
             </button>
           )}
-          
+
           {day.exercisesList.map((exercise, i) => (
-            <div key={i} className="bg-dark-bg rounded-xl p-3">
+            <div key={i} className="bg-dark-bg rounded-plate p-3 border border-dark-border">
               <div className="flex items-center justify-between mb-2">
-                <h4 className="font-medium">{exercise.name}</h4>
+                <h4 className="font-medium text-text-primary">{exercise.name}</h4>
                 <div className="flex items-center gap-1 text-sm">
-                  <Flame size={14} className="text-orange-500" />
-                  <span className="text-primary font-bold">{exercise.bestWeight} kg</span>
+                  <Flame size={14} className="text-plate-yellow" />
+                  <span className="font-display font-bold text-plate-red">{exercise.bestWeight} kg</span>
                 </div>
               </div>
               <div className="space-y-1.5">
                 {exercise.sets.map((set, j) => (
                   <div key={j} className="flex items-center gap-2">
-                    <span className="px-3 py-1.5 bg-dark-surface rounded-lg text-sm">
-                      <span className="font-bold">{set.weight}</span>
-                      <span className="text-text-secondary"> kg × </span>
-                      <span className="font-bold">{set.reps}</span>
+                    <span className="px-3 py-1.5 bg-dark-surface rounded-plate text-sm font-display">
+                      <span className="font-bold text-text-primary">{set.weight}</span>
+                      <span className="text-text-secondary font-sans"> kg × </span>
+                      <span className="font-bold text-text-primary">{set.reps}</span>
                     </span>
                     {set.notes && (
-                      <span className="text-xs text-text-secondary italic flex-1">
+                      <span className="text-xs text-text-secondary italic flex-1 truncate">
                         "{set.notes}"
                       </span>
                     )}

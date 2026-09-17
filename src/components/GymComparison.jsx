@@ -1,13 +1,15 @@
 import React, { useMemo } from 'react'
-import { 
-  TrendingUp, 
-  TrendingDown, 
+import {
+  TrendingUp,
+  TrendingDown,
   Minus,
   Dumbbell,
   Calendar,
   Activity
 } from 'lucide-react'
 import { formatWorkoutDate } from '../utils/dateHelpers'
+import { GhostValue, PlateWeight } from './ui/Plate'
+import { getPlateColorKey, getPlateHex } from '../utils/plateColors'
 
 /**
  * Composant pour comparer les performances entre salles de sport
@@ -129,17 +131,33 @@ export default function GymComparison({ workoutHistory, gyms, currentGym }) {
       setsDiff: (current.totalSets / Math.max(1, current.totalWorkouts)) - avgOthersSets,
     }
   }, [gymStats, currentGym])
-  
+
+  // Poids max par exercice, salle par salle — matière du raise "frappé devant / fantôme"
+  const exerciseComparison = useMemo(() => {
+    const result = {}
+    Object.entries(gymStats).forEach(([gymId, stats]) => {
+      if (gymId === 'none') return
+      Object.entries(stats.exercises || {}).forEach(([name, data]) => {
+        if (!data.maxWeight) return
+        if (!result[name]) result[name] = {}
+        result[name][gymId] = data.maxWeight
+      })
+    })
+    return Object.entries(result)
+      .filter(([, byGym]) => Object.keys(byGym).length > 1)
+      .sort(([a], [b]) => a.localeCompare(b))
+  }, [gymStats])
+
   return (
     <div className="space-y-6">
       {/* Comparaison salle actuelle */}
       {currentGym && currentGymComparison && (
-        <div className="bg-dark-surface rounded-ios-lg p-4">
-          <h3 className="font-semibold mb-3 flex items-center gap-2">
-            <Activity size={20} className="text-primary" />
+        <div className="bg-dark-surface rounded-plate-lg p-4 shadow-plate">
+          <h3 className="font-semibold mb-3 flex items-center gap-2 text-text-primary">
+            <Activity size={20} className="text-plate-red" />
             Comparaison avec les autres salles
           </h3>
-          
+
           <div className="grid grid-cols-2 gap-3">
             <StatComparisonCard
               label="Volume moyen"
@@ -155,17 +173,37 @@ export default function GymComparison({ workoutHistory, gyms, currentGym }) {
           </div>
         </div>
       )}
-      
+
+      {/* Poids par exercice, salle par salle : la salle active est frappée devant en pleine couleur, les autres restent en fantôme désaturé */}
+      {exerciseComparison.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="font-semibold text-text-secondary">Poids par exercice, salle par salle</h3>
+          <div className="space-y-2">
+            {exerciseComparison.map(([exerciseName, byGym]) => (
+              <ExerciseCompareRow
+                key={exerciseName}
+                exerciseName={exerciseName}
+                byGym={byGym}
+                gyms={gyms}
+                currentGym={currentGym}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Liste des salles avec stats */}
       <div className="space-y-3">
         <h3 className="font-semibold text-text-secondary">Statistiques par salle</h3>
-        
+
         {Object.entries(gymStats)
           .filter(([id, stats]) => stats.totalWorkouts > 0)
           .sort(([, a], [, b]) => b.totalWorkouts - a.totalWorkouts)
           .map(([gymId, stats]) => (
             <GymStatsCard
               key={gymId}
+              gymId={gymId}
+              gyms={gyms}
               stats={stats}
               topExercises={topExercisesByGym[gymId]}
               isActive={gymId === currentGym}
@@ -180,22 +218,22 @@ export default function GymComparison({ workoutHistory, gyms, currentGym }) {
 function StatComparisonCard({ label, value, percent, unit }) {
   const isPositive = value > 0
   const isNeutral = Math.abs(value) < 1
-  
+
   return (
-    <div className="bg-dark-elevated rounded-ios p-3">
+    <div className="bg-dark-elevated rounded-plate p-3">
       <p className="text-xs text-text-secondary mb-1">{label}</p>
       <div className="flex items-center gap-2">
         {isNeutral ? (
           <Minus size={16} className="text-text-tertiary" />
         ) : isPositive ? (
-          <TrendingUp size={16} className="text-success" />
+          <TrendingUp size={16} className="text-plate-green" />
         ) : (
-          <TrendingDown size={16} className="text-danger" />
+          <TrendingDown size={16} className="text-plate-red" />
         )}
-        <span className={`font-bold ${
-          isNeutral ? 'text-text-secondary' : isPositive ? 'text-success' : 'text-danger'
+        <span className={`font-display font-bold text-2xl leading-none ${
+          isNeutral ? 'text-text-secondary' : isPositive ? 'text-plate-green' : 'text-plate-red'
         }`}>
-          {isPositive ? '+' : ''}{Math.round(value)} {unit}
+          {isPositive ? '+' : ''}{Math.round(value)} <span className="text-sm font-sans font-medium">{unit}</span>
         </span>
       </div>
       {percent && !isNeutral && (
@@ -207,27 +245,64 @@ function StatComparisonCard({ label, value, percent, unit }) {
   )
 }
 
-// Carte de stats par salle
-function GymStatsCard({ stats, topExercises, isActive }) {
-  const [expanded, setExpanded] = React.useState(false)
-  
+// Ligne de comparaison par exercice — la salle active frappe devant en pleine couleur,
+// les autres salles restent des plaques fantômes désaturées derrière elle.
+function ExerciseCompareRow({ exerciseName, byGym, gyms, currentGym }) {
+  const gymName = (gymId) => gyms.find(g => g.id === gymId)?.name || 'Salle'
+  const activeWeight = currentGym ? byGym[currentGym] : undefined
+  const otherEntries = Object.entries(byGym).filter(([gymId]) => gymId !== currentGym)
+
   return (
-    <div className={`bg-dark-surface rounded-ios-lg p-4 border-2 transition-colors ${
-      isActive ? 'border-primary' : 'border-transparent'
-    }`}>
+    <div className="bg-dark-surface rounded-plate-lg p-4 shadow-plate">
+      <p className="text-sm font-medium text-text-primary mb-3">{exerciseName}</p>
+      <div className="flex items-end gap-5 flex-wrap">
+        {activeWeight != null && (
+          <div className="animate-strike-in flex flex-col items-start">
+            <PlateWeight value={activeWeight} size="sm" color={getPlateColorKey(currentGym, gyms)} />
+            <span className="text-xs text-text-secondary mt-1 truncate max-w-[7rem]">
+              {gymName(currentGym)}
+            </span>
+          </div>
+        )}
+        {otherEntries.map(([gymId, weight]) => (
+          <GhostValue key={gymId} className="flex flex-col items-start">
+            <span className="font-display font-bold text-2xl leading-none" style={{ color: getPlateHex(gymId, gyms) }}>
+              {weight}<span className="text-[0.5em] font-semibold ml-1 opacity-70">kg</span>
+            </span>
+            <span className="text-xs text-text-tertiary mt-1 truncate max-w-[7rem]">
+              {gymName(gymId)}
+            </span>
+          </GhostValue>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Carte de stats par salle
+function GymStatsCard({ stats, topExercises, isActive, gymId, gyms }) {
+  const [expanded, setExpanded] = React.useState(false)
+  const hex = getPlateHex(gymId, gyms)
+
+  return (
+    <div
+      className="bg-dark-surface rounded-plate-lg p-4 border transition-colors"
+      style={{ borderColor: isActive ? hex : '#2A2824' }}
+    >
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full text-left"
+        className="w-full text-left animate-tap"
       >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-              isActive ? 'bg-primary text-white' : 'bg-dark-elevated'
-            }`}>
-              <Dumbbell size={20} />
+            <div
+              className="w-10 h-10 rounded-plate flex items-center justify-center flex-shrink-0 border"
+              style={{ borderColor: hex, backgroundColor: isActive ? `${hex}22` : 'transparent' }}
+            >
+              <Dumbbell size={18} style={{ color: hex }} />
             </div>
             <div>
-              <p className="font-medium">{stats.gymName}</p>
+              <p className="font-medium text-text-primary">{stats.gymName}</p>
               {stats.lastWorkout && (
                 <p className="text-xs text-text-secondary flex items-center gap-1">
                   <Calendar size={12} />
@@ -237,27 +312,32 @@ function GymStatsCard({ stats, topExercises, isActive }) {
             </div>
           </div>
           {isActive && (
-            <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded">Active</span>
+            <span
+              className="text-xs px-2 py-1 rounded-plate font-medium"
+              style={{ backgroundColor: `${hex}22`, color: hex }}
+            >
+              Active
+            </span>
           )}
         </div>
-        
+
         {/* Stats principales */}
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="bg-dark-elevated rounded-ios p-2">
-            <p className="text-2xl font-bold">{stats.totalWorkouts}</p>
-            <p className="text-xs text-text-secondary">Séances</p>
+          <div className="bg-dark-elevated rounded-plate p-2">
+            <p className="font-display font-bold text-2xl leading-none text-text-primary">{stats.totalWorkouts}</p>
+            <p className="text-xs text-text-secondary mt-1">Séances</p>
           </div>
-          <div className="bg-dark-elevated rounded-ios p-2">
-            <p className="text-2xl font-bold">{Math.round(stats.totalVolume / 1000)}k</p>
-            <p className="text-xs text-text-secondary">Volume total</p>
+          <div className="bg-dark-elevated rounded-plate p-2">
+            <p className="font-display font-bold text-2xl leading-none text-text-primary">{Math.round(stats.totalVolume / 1000)}k</p>
+            <p className="text-xs text-text-secondary mt-1">Volume total</p>
           </div>
-          <div className="bg-dark-elevated rounded-ios p-2">
-            <p className="text-2xl font-bold">{stats.totalSets}</p>
-            <p className="text-xs text-text-secondary">Séries</p>
+          <div className="bg-dark-elevated rounded-plate p-2">
+            <p className="font-display font-bold text-2xl leading-none text-text-primary">{stats.totalSets}</p>
+            <p className="text-xs text-text-secondary mt-1">Séries</p>
           </div>
         </div>
       </button>
-      
+
       {/* Top exercices (expandable) */}
       {expanded && topExercises && topExercises.length > 0 && (
         <div className="mt-4 pt-4 border-t border-dark-border animate-fade-in">
@@ -266,13 +346,13 @@ function GymStatsCard({ stats, topExercises, isActive }) {
             {topExercises.map((ex, index) => (
               <div key={ex.name} className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 bg-dark-elevated rounded flex items-center justify-center text-xs text-text-secondary">
+                  <span className="w-6 h-6 bg-dark-elevated rounded-plate flex items-center justify-center text-xs text-text-secondary flex-shrink-0">
                     {index + 1}
                   </span>
-                  <span>{ex.name}</span>
+                  <span className="text-text-primary">{ex.name}</span>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold">{Math.round(ex.totalVolume / 1000)}k kg</p>
+                  <p className="font-display font-semibold text-text-primary">{Math.round(ex.totalVolume / 1000)}k kg</p>
                   <p className="text-xs text-text-tertiary">{ex.totalSets} séries</p>
                 </div>
               </div>

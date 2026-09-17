@@ -599,7 +599,35 @@ export function useWorkoutData() {
       setWorkoutHistory(prev => [newWorkout, ...prev])
     }
   }, [workoutHistory, setWorkoutHistory])
-  
+
+  /**
+   * Supprime une série loguée (mode quick log, hors notion de séance active).
+   * Identifie la série par son timestamp — plus fiable qu'un index qui peut
+   * se décaler si l'historique est réordonné entre deux rendus.
+   */
+  const deleteLoggedSet = useCallback((workoutId, exerciseId, timestamp) => {
+    setWorkoutHistory(prev => prev
+      .map(w => {
+        if (w.id !== workoutId) return w
+        const exercises = w.exercises
+          .map(ex => {
+            if (ex.exerciseId !== exerciseId) return ex
+            const sets = ex.sets
+              .filter(s => s.timestamp !== timestamp)
+              .map((s, i) => ({ ...s, setNumber: i + 1 }))
+            return { ...ex, sets }
+          })
+          .filter(ex => ex.sets.length > 0)
+        return {
+          ...w,
+          exercises,
+          totalVolume: exercises.reduce((total, ex) => total + calculateExerciseVolume(ex.sets), 0),
+        }
+      })
+      .filter(w => w.exercises.length > 0)
+    )
+  }, [setWorkoutHistory])
+
   /**
    * Retourne le dernier workout pour un template donné
    */
@@ -686,6 +714,7 @@ export function useWorkoutData() {
     getLastWorkoutForTemplate,
     calculateStats,
     logQuickExercise,
+    deleteLoggedSet,
   }
 }
 

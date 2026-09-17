@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import {
-  Dumbbell,
+  TrendingUp,
   Settings as SettingsIcon,
   Wifi,
   WifiOff,
@@ -12,60 +12,40 @@ import { useWorkoutData } from './hooks/useWorkoutData'
 import { useServiceWorker } from './hooks/useServiceWorker'
 
 import ExerciseTracker from './components/ExerciseTracker'
-import WorkoutSession from './components/WorkoutSession'
-import SessionTemplates from './components/SessionTemplates'
-import History from './components/History'
-import ProgressCharts from './components/ProgressCharts'
+import Progress from './components/Progress'
 import Settings from './components/Settings'
-import HomeScreen from './components/HomeScreen'
 
-// Écrans de l'application
+// Écrans de l'application — plus de notion de "séance", on ne logue
+// que série par série depuis la fiche exercice (voir logQuickExercise).
 const SCREENS = {
-  HOME: 'home',
-  EXERCISES: 'exercises', // Nouveau écran principal
-  WORKOUT: 'workout',
-  TEMPLATES: 'templates',
-  HISTORY: 'history',
-  STATS: 'stats',
+  EXERCISES: 'exercises',
+  PROGRESS: 'progress',
   SETTINGS: 'settings',
 }
 
 function App() {
-  // Navigation - Commence sur les exercices par défaut
   const [currentScreen, setCurrentScreen] = useState(SCREENS.EXERCISES)
-  
-  // Données workout
+
   const workoutData = useWorkoutData()
-  const { currentWorkout, userSettings } = workoutData
-  
-  // Service Worker / PWA
-  const { 
-    isInstalled, 
-    canInstall, 
-    updateAvailable, 
+
+  const {
+    isInstalled,
+    canInstall,
+    updateAvailable,
     isOnline,
     promptInstall,
-    applyUpdate 
+    applyUpdate
   } = useServiceWorker()
-  
-  // Gestion du thème
+
+  // Un seul monde visuel — sol caoutchouc noir, la couleur porte toujours une donnée.
   useEffect(() => {
-    // Applique le thème en fonction des settings
-    if (userSettings.theme === 'light') {
-      document.documentElement.classList.remove('dark')
-      document.body.classList.add('light-theme')
-    } else {
-      document.documentElement.classList.add('dark')
-      document.body.classList.remove('light-theme')
-    }
-    
-    // Meta theme-color pour la barre de navigation mobile
+    document.documentElement.classList.add('dark')
     const metaTheme = document.querySelector('meta[name="theme-color"]')
     if (metaTheme) {
-      metaTheme.setAttribute('content', userSettings.theme === 'light' ? '#F2F2F7' : '#000000')
+      metaTheme.setAttribute('content', '#0B0A09')
     }
-  }, [userSettings.theme])
-  
+  }, [])
+
   // Gestion du bouton retour (Android)
   useEffect(() => {
     const handlePopState = (e) => {
@@ -75,215 +55,136 @@ function App() {
         window.history.pushState(null, '', window.location.href)
       }
     }
-    
+
     window.history.pushState(null, '', window.location.href)
     window.addEventListener('popstate', handlePopState)
-    
+
     return () => window.removeEventListener('popstate', handlePopState)
   }, [currentScreen])
-  
-  // Navigation avec gestion du workout en cours
+
   const navigate = useCallback((screen) => {
-    // Si workout en cours et on essaie de changer d'écran
-    if (currentWorkout && screen !== SCREENS.WORKOUT && screen !== SCREENS.HOME) {
-      // Permet quand même la navigation mais le workout reste actif
-    }
     setCurrentScreen(screen)
-  }, [currentWorkout])
-  
-  // Raccourci pour démarrer un workout
-  const handleStartWorkout = useCallback((templateId) => {
-    workoutData.startWorkout(templateId)
-    setCurrentScreen(SCREENS.WORKOUT)
-  }, [workoutData])
-  
-  // Rendu de l'écran actif
+  }, [])
+
   const renderScreen = () => {
     switch (currentScreen) {
       case SCREENS.EXERCISES:
-        return (
-          <ExerciseTracker 
-            workoutData={workoutData}
-          />
-        )
-      
-      case SCREENS.HOME:
-        return (
-          <HomeScreen 
-            workoutData={workoutData}
-            onStartWorkout={handleStartWorkout}
-            onNavigate={navigate}
-          />
-        )
-      
-      case SCREENS.WORKOUT:
-        return currentWorkout ? (
-          <WorkoutSession 
-            workoutData={workoutData}
-            onFinish={() => {
-              workoutData.finishWorkout()
-              setCurrentScreen(SCREENS.HOME)
-            }}
-            onCancel={() => {
-              workoutData.cancelWorkout()
-              setCurrentScreen(SCREENS.HOME)
-            }}
-          />
-        ) : (
-          <SessionTemplates 
-            workoutData={workoutData}
-            onSelectTemplate={handleStartWorkout}
-            onStartEmpty={() => {
-              workoutData.startEmptyWorkout()
-              setCurrentScreen(SCREENS.WORKOUT)
-            }}
-          />
-        )
-      
-      case SCREENS.TEMPLATES:
-        return (
-          <SessionTemplates 
-            workoutData={workoutData}
-            onSelectTemplate={handleStartWorkout}
-            onStartEmpty={() => {
-              workoutData.startEmptyWorkout()
-              setCurrentScreen(SCREENS.WORKOUT)
-            }}
-          />
-        )
-      
-      case SCREENS.HISTORY:
-        return (
-          <History 
-            workoutData={workoutData}
-            onStartWorkout={(exercises, gymId) => {
-              // Créer une nouvelle séance avec les exercices sélectionnés
-              workoutData.startWorkout(null, gymId)
-              // TODO: Ajouter les exercices à la séance en cours
-              setCurrentScreen(SCREENS.WORKOUT)
-            }}
-          />
-        )
-      
-      case SCREENS.STATS:
-        return <ProgressCharts workoutData={workoutData} />
-      
+        return <ExerciseTracker workoutData={workoutData} />
+
+      case SCREENS.PROGRESS:
+        return <Progress workoutData={workoutData} />
+
       case SCREENS.SETTINGS:
         return (
-          <Settings 
+          <Settings
             workoutData={workoutData}
             canInstall={canInstall}
             isInstalled={isInstalled}
             onInstall={promptInstall}
           />
         )
-      
+
       default:
         return null
     }
   }
-  
+
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-dark-bg text-white flex flex-col">
+    // Le monde reste un écran de téléphone même dans une fenêtre large : plutôt
+    // que d'étirer les cartes bord à bord, l'app se recentre dans un cadre
+    // téléphone et laisse le sol caoutchouc combler les marges.
+    <div className="min-h-screen min-h-[100dvh] bg-dark-bg">
+    <div className="relative min-h-screen min-h-[100dvh] max-w-[560px] mx-auto bg-dark-bg text-text-primary flex flex-col md:border-x md:border-dark-border">
       {/* Notification de mise à jour disponible */}
       {updateAvailable && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-primary to-primary-active px-4 py-3 flex items-center justify-between safe-area-top animate-slide-down shadow-lg">
+        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[560px] z-50 bg-plate-red px-4 py-3 flex items-center justify-between safe-area-top animate-slide-down shadow-plate-lg">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center animate-spin-slow">
-              <RefreshCw size={16} />
+            <div className="w-8 h-8 bg-dark-bg/20 rounded-full flex items-center justify-center animate-spin-slow">
+              <RefreshCw size={16} className="text-dark-bg" />
             </div>
             <div>
-              <div className="text-sm font-semibold">Mise à jour disponible</div>
-              <div className="text-xs opacity-90">Nouvelle version prête à installer</div>
+              <div className="text-sm font-semibold text-dark-bg">Mise à jour disponible</div>
+              <div className="text-xs text-dark-bg/80">Nouvelle version prête à installer</div>
             </div>
           </div>
-          <button 
+          <button
             onClick={applyUpdate}
-            className="px-4 py-2 bg-white text-primary rounded-lg text-sm font-semibold hover:bg-white/90 active:scale-95 transition-all"
+            className="px-4 py-2 bg-dark-bg text-plate-red rounded-plate text-sm font-semibold active:scale-95 transition-all"
           >
             Installer
           </button>
         </div>
       )}
-      
-      {/* Indicateur hors ligne - Design amélioré */}
+
+      {/* Indicateur hors ligne */}
       {!isOnline && (
-        <div className="fixed top-0 left-0 right-0 z-40 bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 flex items-center justify-center gap-2 safe-area-top shadow-lg">
-          <WifiOff size={16} className="animate-pulse" />
-          <span className="text-sm font-semibold text-white">Mode hors ligne - Données sauvegardées localement</span>
+        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[560px] z-40 bg-plate-yellow px-4 py-2.5 flex items-center justify-center gap-2 safe-area-top shadow-plate">
+          <WifiOff size={16} className="text-dark-bg" />
+          <span className="text-sm font-semibold text-dark-bg">Mode hors ligne — données sauvegardées localement</span>
         </div>
       )}
-      
+
       {/* Contenu principal */}
       <main className={`flex-1 overflow-hidden ${updateAvailable ? 'pt-12' : ''} ${!isOnline && !updateAvailable ? 'pt-10' : ''}`}>
         {renderScreen()}
       </main>
-      
-      {/* Bottom Navigation - Toujours visible sauf pendant workout actif */}
-      {!(currentWorkout && currentScreen === SCREENS.WORKOUT) && (
-        <nav className="fixed bottom-0 left-0 right-0 border-t border-dark-border safe-area-bottom" style={{ backgroundColor: 'rgba(28,28,30,0.92)', backdropFilter: 'blur(20px)' }}>
-          {(!isOnline || updateAvailable) && (
-            <div className="absolute top-0 left-0 right-0 h-0.5">
-              {!isOnline && <div className="h-full bg-gradient-to-r from-amber-500 to-orange-500 animate-pulse" />}
-              {updateAvailable && <div className="h-full bg-gradient-to-r from-primary to-primary-active animate-pulse" />}
-            </div>
-          )}
-          <div className="flex items-center h-16">
-            <NavButton
-              icon={Target}
-              label="Exercices"
-              isActive={currentScreen === SCREENS.EXERCISES}
-              onClick={() => navigate(SCREENS.EXERCISES)}
-            />
-            <NavButton
-              icon={Dumbbell}
-              label="Séances"
-              isActive={currentScreen === SCREENS.WORKOUT || currentScreen === SCREENS.TEMPLATES}
-              onClick={() => navigate(currentWorkout ? SCREENS.WORKOUT : SCREENS.TEMPLATES)}
-              hasIndicator={!!currentWorkout}
-            />
-            <NavButton
-              icon={SettingsIcon}
-              label="Réglages"
-              isActive={currentScreen === SCREENS.SETTINGS}
-              onClick={() => navigate(SCREENS.SETTINGS)}
-            />
+
+      {/* Bottom Navigation */}
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[560px] border-t border-dark-border safe-area-bottom" style={{ backgroundColor: 'rgba(11,10,9,0.92)', backdropFilter: 'blur(20px)' }}>
+        {(!isOnline || updateAvailable) && (
+          <div className="absolute top-0 left-0 right-0 h-0.5">
+            {!isOnline && <div className="h-full bg-plate-yellow" />}
+            {updateAvailable && <div className="h-full bg-plate-red" />}
           </div>
-        </nav>
-      )}
-      
+        )}
+        <div className="flex items-center h-16">
+          <NavButton
+            icon={Target}
+            label="Exercices"
+            isActive={currentScreen === SCREENS.EXERCISES}
+            onClick={() => navigate(SCREENS.EXERCISES)}
+          />
+          <NavButton
+            icon={TrendingUp}
+            label="Progression"
+            isActive={currentScreen === SCREENS.PROGRESS}
+            onClick={() => navigate(SCREENS.PROGRESS)}
+          />
+          <NavButton
+            icon={SettingsIcon}
+            label="Réglages"
+            isActive={currentScreen === SCREENS.SETTINGS}
+            onClick={() => navigate(SCREENS.SETTINGS)}
+          />
+        </div>
+      </nav>
+
       {/* Padding pour la nav bar */}
-      {!(currentWorkout && currentScreen === SCREENS.WORKOUT) && (
-        <div className="h-16 pb-safe-bottom" />
-      )}
+      <div className="h-16 pb-safe-bottom" />
+    </div>
     </div>
   )
 }
 
-// Bouton de navigation
-function NavButton({ icon: Icon, label, isActive, onClick, hasIndicator }) {
+// Bouton de navigation — l'anneau de plaque rouge marque l'onglet actif
+function NavButton({ icon: Icon, label, isActive, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="flex-1 flex flex-col items-center justify-center h-full py-2 transition-all relative"
+      className="flex-1 flex flex-col items-center justify-center h-full py-2 transition-all relative animate-tap"
     >
-      <div className="relative">
-        <div
-          className={`flex items-center justify-center w-12 h-7 rounded-full transition-all ${
-            isActive ? 'bg-primary/15' : ''
-          }`}
-        >
-          <Icon
-            size={22}
-            strokeWidth={isActive ? 2.25 : 1.75}
-            className={isActive ? 'text-primary' : 'text-text-secondary'}
-          />
-        </div>
-        {hasIndicator && (
-          <span className="absolute top-0 right-1 w-2 h-2 bg-success rounded-full" />
-        )}
+      <div
+        className={`flex items-center justify-center w-11 h-11 rounded-full transition-all border ${
+          isActive ? 'border-plate-red bg-plate-red/10' : 'border-transparent'
+        }`}
+      >
+        <Icon
+          size={20}
+          strokeWidth={isActive ? 2.25 : 1.75}
+          className={isActive ? 'text-plate-red' : 'text-text-secondary'}
+        />
       </div>
-      <span className={`text-[10px] mt-0.5 font-medium ${isActive ? 'text-primary' : 'text-text-secondary'}`}>
+      <span className={`text-[10px] mt-0.5 font-medium ${isActive ? 'text-plate-red' : 'text-text-secondary'}`}>
         {label}
       </span>
     </button>

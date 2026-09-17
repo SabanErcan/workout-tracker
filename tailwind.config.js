@@ -8,28 +8,41 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Palette principale - optimisée OLED iPhone
+        // Sol caoutchouc de salle — le fond ne porte jamais la couleur, seule la donnée la porte
         dark: {
-          bg: '#000000',        // Noir pur pour OLED
-          surface: '#1C1C1E',   // Surface cards
-          elevated: '#2C2C2E',  // Éléments surélevés
-          border: '#38383A',    // Bordures subtiles
+          bg: '#0B0A09',
+          surface: '#151412',
+          elevated: '#1F1D1A',
+          border: '#2A2824',
+        },
+        // Code couleur des disques olympiques — la couleur EST le poids
+        plate: {
+          red: '#E5484D',    // 25kg
+          blue: '#3B82C4',   // 20kg
+          yellow: '#E8B93B', // 15kg
+          green: '#3FA66B',  // 10kg
+          white: '#EDE9E3',  // 5kg / neutre
         },
         primary: {
-          DEFAULT: '#0A84FF',   // Bleu iOS
-          hover: '#409CFF',
-          active: '#0051D5',
+          DEFAULT: '#E5484D',
+          hover: '#F16468',
+          active: '#C93A3F',
         },
-        success: '#32D74B',     // Vert iOS
-        warning: '#FF9F0A',     // Orange iOS
-        danger: '#FF453A',      // Rouge iOS
+        success: '#3FA66B',
+        warning: '#E8B93B',
+        danger: '#E5484D',
         text: {
-          primary: '#FFFFFF',
-          secondary: '#8E8E93',
-          tertiary: '#636366',
+          primary: '#F5F3EF',
+          secondary: '#A8A29A',
+          tertiary: '#6B665F',
         }
       },
-      
+
+      fontFamily: {
+        display: ['"Barlow Condensed"', 'Oswald', 'sans-serif'],
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Helvetica Neue', 'Arial', 'sans-serif'],
+      },
+
       // Espacements optimisés touch
       spacing: {
         'safe-top': 'env(safe-area-inset-top)',
@@ -38,33 +51,32 @@ export default {
         'safe-right': 'env(safe-area-inset-right)',
         'touch': '44px', // Minimum touch target iOS
       },
-      
-      // Min heights pour touch targets
+
       minHeight: {
         'touch': '44px',
       },
       minWidth: {
         'touch': '44px',
       },
-      
-      // Border radius iOS style
+
+      // Rayons "usinés" — machined, pas de pilules douces génériques
       borderRadius: {
-        'ios': '12px',
-        'ios-lg': '16px',
-        'ios-xl': '20px',
+        'plate': '10px',
+        'plate-lg': '14px',
+        'plate-xl': '18px',
       },
-      
-      // Animations fluides
+
       animation: {
-        'fade-in': 'fadeIn 0.2s ease-in-out',
+        'fade-in': 'fadeIn 0.2s ease-out',
         'fade-out': 'fadeOut 0.2s ease-in-out',
-        'slide-up': 'slideUp 0.3s ease-out',
-        'slide-down': 'slideDown 0.3s ease-out',
+        'slide-up': 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+        'slide-down': 'slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
         'pulse-subtle': 'pulseSubtle 2s infinite',
         'shake': 'shake 0.5s ease-in-out',
-        'scale-in': 'scaleIn 0.2s ease-out',
+        'scale-in': 'scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+        'strike-in': 'strikeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
       },
-      
+
       keyframes: {
         fadeIn: {
           '0%': { opacity: '0' },
@@ -75,11 +87,11 @@ export default {
           '100%': { opacity: '0' },
         },
         slideUp: {
-          '0%': { transform: 'translateY(10px)', opacity: '0' },
+          '0%': { transform: 'translateY(12px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
         },
         slideDown: {
-          '0%': { transform: 'translateY(-10px)', opacity: '0' },
+          '0%': { transform: 'translateY(-12px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
         },
         pulseSubtle: {
@@ -95,9 +107,13 @@ export default {
           '0%': { transform: 'scale(0.95)', opacity: '0' },
           '100%': { transform: 'scale(1)', opacity: '1' },
         },
+        strikeIn: {
+          '0%': { transform: 'scale(0.9)', opacity: '0', filter: 'blur(2px)' },
+          '60%': { transform: 'scale(1.02)', opacity: '1', filter: 'blur(0)' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
+        },
       },
-      
-      // Font sizes optimisés mobile
+
       fontSize: {
         'xs': ['0.75rem', { lineHeight: '1rem' }],
         'sm': ['0.875rem', { lineHeight: '1.25rem' }],
@@ -108,11 +124,15 @@ export default {
         '3xl': ['1.875rem', { lineHeight: '2.25rem' }],
         '4xl': ['2.25rem', { lineHeight: '2.5rem' }],
       },
-      
-      // Box shadows iOS style
+
+      // Ombres réelles: décalage + flou, jamais un halo plat
       boxShadow: {
-        'ios': '0 3px 12px rgba(0, 0, 0, 0.15)',
-        'ios-lg': '0 10px 40px rgba(0, 0, 0, 0.2)',
+        'plate': '0 3px 10px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.4)',
+        'plate-lg': '0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35)',
+        'plate-glow-red': '0 8px 24px -6px rgba(229, 72, 77, 0.45)',
+        'plate-glow-blue': '0 8px 24px -6px rgba(59, 130, 196, 0.45)',
+        'plate-glow-yellow': '0 8px 24px -6px rgba(232, 185, 59, 0.4)',
+        'plate-glow-green': '0 8px 24px -6px rgba(63, 166, 107, 0.45)',
       },
     },
   },

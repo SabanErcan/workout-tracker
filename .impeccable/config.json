@@ -1,0 +1,38 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-09-17T01:36:46.370Z",
+        "reason": "Operate-mode app (craft-floor: Operate surfaces are well served by workhorse UI faces, not a Persuade/Experience display face). The direction contract (.impeccable/surfaces/app-shell.md) deliberately pairs Inter as the quiet body/UI workhorse with Barlow Condensed as the distinctive display face for all numerals (weights/timers/reps) -- the personality lives in the numeral face and the plate-color system, not in swapping the body font."
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "src/index.css"
+        ],
+        "createdAt": "2026-09-17T01:43:01.937Z",
+        "reason": "Pre-existing .progress-bar-fill width transition (storage-usage bar, rest-timer bar). Callers set inline width% via simple state changes, not scroll/frequent-update-driven -- negligible layout cost on a 4px bar. Converting to transform:scaleX would require touching every width-setting call site for marginal perf gain; not worth the churn for this redesign pass."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "barlow condensed",
+        "createdAt": "2026-09-17T01:52:48.531Z",
+        "reason": "Barlow Condensed is the documented display/numeral typeface (DESIGN.md typography.display.fontFamily = 'Barlow Condensed, Oswald, sans-serif'). DESIGN.md was written after this CSS line, so the detector's index predates it -- confirmed false positive, not an undocumented addition."
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "10px",
+        "files": [
+          "src/App.jsx"
+        ],
+        "createdAt": "2026-09-17T02:32:13.228Z",
+        "reason": "Bottom-nav tab label micro-text, a pre-existing intentional size (compact iOS-style tab bar), not part of the numeral/body type ramp in DESIGN.md -- advisory only, no rework needed."
+      }
+    ]
+  }
+}
